@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parachute · Commands demo</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="top">
+        <div class="heading">
+          <h1 id="clip-name"></h1>
+          <p id="clip-meta"></p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Views">
+          <button
+            type="button"
+            role="tab"
+            id="tab-timeline"
+            aria-controls="panel-timeline"
+          >
+            Timeline
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-export"
+            aria-controls="panel-export"
+          >
+            Export Presets
+          </button>
+        </div>
+      </header>
+
+      <div class="work">
+        <nav class="bin" aria-label="Clips">
+          <h2>Clips</h2>
+          <div id="clips"></div>
+          <button
+            type="button"
+            id="new-revision"
+            title="Start a new revision. The audio stays as it is."
+          >
+            New revision
+          </button>
+        </nav>
+
+        <div class="stage">
+          <section
+            id="panel-timeline"
+            role="tabpanel"
+            aria-labelledby="tab-timeline"
+          >
+            <svg
+              id="waveform"
+              viewBox="0 0 1000 150"
+              preserveAspectRatio="none"
+              role="img"
+            ></svg>
+            <div id="ruler" class="ruler" aria-hidden="true"></div>
+          </section>
+
+          <section
+            id="panel-export"
+            role="tabpanel"
+            aria-labelledby="tab-export"
+            hidden
+          >
+            <h2>Export Presets</h2>
+            <ul class="presets">
+              <li>
+                <strong>Podcast</strong><span>AAC · 128 kbps · mono</span>
+              </li>
+              <li>
+                <strong>Review copy</strong><span>MP3 · 96 kbps · mono</span>
+              </li>
+              <li>
+                <strong>Archive</strong><span>WAV · 48 kHz · 24-bit</span>
+              </li>
+            </ul>
+            <p class="quiet" id="export-state">Nothing has been exported.</p>
+          </section>
+
+          <dl class="readout">
+            <div>
+              <dt>Original</dt>
+              <dd id="original"></dd>
+            </div>
+            <div>
+              <dt>Preview</dt>
+              <dd id="preview"></dd>
+            </div>
+            <div>
+              <dt>Silence</dt>
+              <dd id="measure"></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <footer class="status">
+        <div id="commands"></div>
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

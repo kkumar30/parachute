@@ -1,0 +1,45 @@
+{
+  "name": "@parachute/sdk",
+  "version": "0.2.0",
+  "description": "App-local typed commands for browser and Electron editors.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkumar30/parachute.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./commands": {
+      "types": "./dist/commands.d.ts",
+      "import": "./dist/commands.js"
+    },
+    "./surface": {
+      "types": "./dist/surface.d.ts",
+      "import": "./dist/surface.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-browser-sdk.mjs",
+    "test": "npm run build && tsc -p test/tsconfig.commands.json && node --test test/*.test.mjs",
+    "demo:commands": "npm run build && node examples/commands/launch.mjs",
+    "test:commands": "npm run build && node examples/commands/launch.mjs --test"
+  },
+  "devDependencies": {
+    "electron": "44.13.3",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "homepage": "https://kkumar30.github.io/parachute/"
+}
