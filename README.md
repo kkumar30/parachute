@@ -4,7 +4,9 @@ Give people and screen agents typed commands for the current selection in your a
 
 ## Demo and install
 
-[Open the docs](https://kkumar30.github.io/parachute/) · [Electron timeline demo](./examples/commands/) · [Browser starter](./examples/quickstart/) · [React starter](./examples/react/)
+[Live demo](https://kkumar30.github.io/parachute/) · [Download a single HTML file](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-quickstart.html) · [15-second SDK demo](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-demo.mp4)
+
+[Electron timeline demo](./examples/commands/) · [Browser starter](./examples/quickstart/) · [React starter](./examples/react/)
 
 ![Parachute showing a typed preview command and its result](./docs/social.png)
 
@@ -14,13 +16,13 @@ Give people and screen agents typed commands for the current selection in your a
 npm install https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-sdk-0.2.0.tgz
 ```
 
-With the app focused, press **Shift–Command–K** on macOS or **Ctrl–Shift–K** elsewhere. If the app shows `gaps-ptkrhr(minimum_ms)`, type `gaps-ptkrhr(750)` and press Return. The app displays `Preview: 15.60 s · 3 cuts · Original unchanged`. Use the alias currently displayed. Opening a new command session issues fresh aliases.
+With the app focused, press **Shift–Command–K** on macOS or **Ctrl–Shift–K** elsewhere. If the app shows `gaps-ptkrhr(minimum_ms)`, type `gaps-ptkrhr(750)` and press Return. The receipt appears next to the command cue in the app as `Preview: 15.60 s · 3 cuts · Original unchanged`. Use the alias displayed for the active session and selection. Submitting consumes the session, and reopening the field gives you fresh aliases. The input names a registered action and supplies its arguments. The app runs the handler you registered.
 
 ### Run without npm or a server
 
-Download the [source archive](https://github.com/kkumar30/parachute/archive/refs/tags/v0.2.0.zip), extract it, and double-click `examples/quickstart/index.html`. Keep the archive’s directory structure so the starter can load its local browser bundle.
+Download [the standalone HTML starter](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-quickstart.html) and open it in your browser. The one file works offline. To see the scripts separately, download the [source archive](https://github.com/kkumar30/parachute/archive/refs/tags/v0.2.0.zip), extract it, and double-click `examples/quickstart/index.html`. Keep the archive’s directory structure so the starter can load its local browser bundle.
 
-For an app that uses classic scripts, download [the standalone browser bundle](https://kkumar30.github.io/parachute/parachute.global.js), keep a local copy with your app, and load it before your own script.
+For an app that uses classic scripts, download [the standalone browser bundle](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute.global.js), keep a local copy with your app, and load it before your own script.
 
 ```html
 <script defer src="./parachute.global.js"></script>
@@ -64,6 +66,32 @@ window.addEventListener("pagehide", (event) => {
 ```
 
 The root package exports both functions. You can also import the registry from `@parachute/sdk/commands` and the DOM surface from `@parachute/sdk/surface`. Mount one surface per document. Pass `label` to `mountCommands` to customize the noninteractive cue. In a component, dispose the surface and registry when the component unmounts.
+
+### Add a navigation command
+
+Insert this before `mountCommands` in the example above. Use the current `exporttab` alias with empty parentheses, for example `exporttab-ptkrhr()`. The handler reveals and focuses the Export heading. It writes no file.
+
+```js
+const exportSection = document.createElement("section");
+exportSection.hidden = true;
+
+const exportHeading = document.createElement("h2");
+exportHeading.textContent = "Export";
+exportHeading.tabIndex = -1;
+exportSection.append(exportHeading);
+root.before(exportSection);
+
+commands.registerAction({
+  name: "exporttab",
+  title: "Open Export",
+  kind: "navigate",
+  run() {
+    exportSection.hidden = false;
+    exportHeading.focus();
+    return "Export section open";
+  },
+});
+```
 
 ### Scope and limits
 
