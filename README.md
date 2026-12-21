@@ -2,7 +2,10 @@
 
 **Give AI screen agents a shortcut.** Add Parachute to a web or Electron app. A dot next to **Actions** shows the keyboard shortcut. A screen agent can read it, press the keys and type a command using the same controls a person uses.
 
-[![Without Parachute, the agent searches menus. With Parachute, it opens Actions and enters skip(750) to preview the recording without long pauses.](https://raw.githubusercontent.com/kkumar30/parachute/main/docs/social.png)](https://kkumar30.github.io/parachute/)
+
+
+https://github.com/user-attachments/assets/0295ed91-7ec5-4f33-b538-b774fd9ac49c
+
 
 **Try it** in the [developer guide](https://kkumar30.github.io/parachute/#developers) or the standalone starter.
 
