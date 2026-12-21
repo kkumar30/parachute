@@ -225,11 +225,13 @@ html:not(.js) :is(.scene, .sky, .cue) { display: none; }
 .shortcut::before { content:""; width: .52em; height: .52em; border-radius: 50%; background: #ff5a36; }
 .shortcut kbd { font: inherit; background: white; border-radius: 5px; padding: 0 .3em; }
 .shortcut.spotted { box-shadow: 0 0 0 3px var(--ink); }
+.shortcut.pressed { translate: 0 1.5px; }
 .shortcut.pressed kbd { color: white; background: var(--ink); }
 .row { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
 .row code { font-size: 15px; }
 .receipt code { font-size: 21px; }
 .without .clicks { top: auto; right: 14px; bottom: 12px; font-size: 17px; padding: 5px 14px; }
+.scene:not(.without) .agent { z-index: 5; pointer-events: none; }
 .scene:not(.without) .agent .tag { top: 38px; }
 @media (orientation:portrait) and (max-width:679px) {
   .paired .scene { height: 630px; }

@@ -136,6 +136,18 @@
   const show = (el, o) => { el.style.opacity = o; };
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   const step = p => starts.findLastIndex(s => p >= s);
+  // Anchor the SVG tip (6, 4) to the label, independent of the keys and editor scale.
+  function pointAtActions(progress, startX, startY) {
+    const frame = agent.parentElement;
+    const box = frame.getBoundingClientRect();
+    if (!box.width) return;
+    const zoom = box.width / frame.offsetWidth;
+    const cue = shortcut.getBoundingClientRect();
+    const keys = shortcut.querySelector("kbd").getBoundingClientRect();
+    const x = (mix(cue.left, keys.left, .57) - box.left) / zoom - 6;
+    const y = (cue.top + cue.height / 2 - box.top) / zoom - 4;
+    place(agent, mix(startX, x, progress), mix(startY, y, progress));
+  }
   function draw(p, now) {
     const t = still.matches ? 0 : now / 1000, breeze = Math.sin(t*1.1);
     const active = step(p);
@@ -191,11 +203,11 @@
     setText(clicks.lastChild,count===1 ? " click" : count===6 && !compact ? " clicks · still looking" : " clicks");
     show(clicks, count ? 1 : 0);
     const look = ease(part(p,.32,.455));
-    place(agent,mix(78,310,look),mix(232,compact ? 51 : 26,look));
-    show(agent,part(p,.28,.315)*(1-part(p,.51,.55)));
+    show(agent,part(p,.28,.315)*(1-part(p,.54,.57)));
     agent.classList.add("flip");
     shortcut.classList.toggle("spotted",p>.4 && p<.565);
     shortcut.classList.toggle("pressed",p>.51 && p<.56);
+    if (p >= .28 && p <= .57) pointAtActions(look, 78, 232);
     $(".row.first").classList.toggle("on",p>.626);
     setText($(".entry span"),command.slice(0,Math.round(part(p,.70,.80)*command.length)));
     if (p>=.832 && !submitted) {
