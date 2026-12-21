@@ -136,8 +136,6 @@ h2 { font-size: clamp(2.1rem, 4.2vw, 4.2rem); font-stretch: 104%; }
 .get h2 { margin-top: 28px; }
 .get p { max-width: 33em; margin: 22px 0 32px; text-wrap: pretty; }
 .get .hill { position: absolute; z-index: 0; left: -10%; right: -10%; bottom: -130px; height: clamp(230px, 30vw, 390px); border-radius: 50% 50% 0 0; background: var(--grass); }
-footer { padding: 30px clamp(20px, 5.5vw, 100px) 44px; background: var(--ink); color: #dbe6ff; font-size: 1rem; }
-footer p { max-width: 62em; } footer p + p { margin-top: 12px; } footer a { color: #fff; }
 
 @media (max-width: 800px) {
   .beat { top: 84px; left: 20px; right: 20px; width: auto; translate: none; }
@@ -289,12 +287,15 @@ html:not(.js) :is(.scene, .sky, .cue) { display: none; }
   .guide .step { grid-template-columns: minmax(0,1fr); gap: 20px; }
   .guide pre { font-size: clamp(12px,1.8vw,16px); }
 }
-.without .agent.flip .tag { right: 166px; top: 18px; }
+.without .agent.flip .tag { right: 30px; top: 32px; }
+.without .menu { padding-top: 46px; }
 .sample .pc-cue { display: inline-flex; gap: .38em; align-items: center; padding: .26em .64em; background: var(--yellow); border-radius: 9px; font-size: 1em; }
 .sample .pc-chord { background: white; }
 @media (orientation:portrait) and (max-width:679px) {
   .paired .row code { font-size: 28px; }
   .paired .menu { width: 240px; font-size: 29px; }
-  .paired .without .agent.flip .tag { top: -10px; right: 98px; }
+  .paired .without .agent.flip .tag { top: 36px; right: 145px; }
+  .paired .without .menu { padding-top: 54px; }
+  .paired .entry b { font-size: 29px; }
   .paired .receipt b { font-size: 33px; }
 }
