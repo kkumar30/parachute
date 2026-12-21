@@ -1,28 +1,33 @@
 # Parachute
 
-Give people and screen agents typed commands for the current selection in your app. Register a preview, read, or navigation action once. Parachute shows its signature, checks the arguments, and displays the result in the app.
+**Give AI screen agents a shortcut.** Add Parachute to a web or Electron app. A dot next to **Actions** shows the keyboard shortcut. A screen agent can read it, press the keys and type a command using the same controls a person uses.
+
+[![Without Parachute, the agent searches menus. With Parachute, it opens Actions and enters skip(750) to preview the recording without long pauses.](https://raw.githubusercontent.com/kkumar30/parachute/main/docs/social.png)](https://kkumar30.github.io/parachute/)
+
+**Try it** in the [developer guide](https://kkumar30.github.io/parachute/#developers) or the standalone starter.
+
+1. Press **Shift–Command–K** on macOS or **Ctrl–Shift–K** on Windows and Linux. The app lists each action and its inputs.
+2. Type `skip(750)` and press Return. The app previews the interview without pauses of 750 ms or longer. Three cuts shorten it from 20 to 15.6 seconds. The original stays intact.
 
 ## Demo and install
 
-[Live demo](https://kkumar30.github.io/parachute/) · [Download a single HTML file](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-quickstart.html) · [15-second SDK demo](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-demo.mp4)
+[Live demo](https://kkumar30.github.io/parachute/) · [Download a single HTML file](https://github.com/kkumar30/parachute/releases/download/v0.3.0/parachute-quickstart.html) · [Watch the comparison](https://github.com/kkumar30/parachute/releases/download/v0.3.0/parachute-demo.mp4)
 
 [Electron timeline demo](./examples/commands/) · [Browser starter](./examples/quickstart/) · [React starter](./examples/react/)
-
-![Parachute showing a typed preview command and its result](./docs/social.png)
 
 ### Install for a bundled app
 
 ```sh
-npm install https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-sdk-0.2.0.tgz
+npm install https://github.com/kkumar30/parachute/releases/download/v0.3.0/parachute-sdk-0.3.0.tgz
 ```
 
-With the app focused, press **Shift–Command–K** on macOS or **Ctrl–Shift–K** elsewhere. If the app shows `gaps-ptkrhr(minimum_ms)`, type `gaps-ptkrhr(750)` and press Return. The receipt appears next to the command cue in the app as `Preview: 15.60 s · 3 cuts · Original unchanged`. Use the alias displayed for the active session and selection. Submitting consumes the session, and reopening the field gives you fresh aliases. The input names a registered action and supplies its arguments. The app runs the handler you registered.
+This installs the release from GitHub. Import it as `@parachute/sdk`.
 
 ### Run without npm or a server
 
-Download [the standalone HTML starter](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-quickstart.html) and open it in your browser. The one file works offline. To see the scripts separately, download the [source archive](https://github.com/kkumar30/parachute/archive/refs/tags/v0.2.0.zip), extract it, and double-click `examples/quickstart/index.html`. Keep the archive’s directory structure so the starter can load its local browser bundle.
+Download [the standalone HTML starter](https://github.com/kkumar30/parachute/releases/download/v0.3.0/parachute-quickstart.html) and open it in your browser. The one file works offline. To see the scripts separately, download the [source archive](https://github.com/kkumar30/parachute/archive/refs/tags/v0.3.0.zip), extract it, and double-click `examples/quickstart/index.html`. Keep the archive’s directory structure so the starter can load its local browser bundle.
 
-For an app that uses classic scripts, download [the standalone browser bundle](https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute.global.js), keep a local copy with your app, and load it before your own script.
+For an app that uses classic scripts, download [the standalone browser bundle](https://github.com/kkumar30/parachute/releases/download/v0.3.0/parachute.global.js), keep a local copy with your app, and load it before your own script.
 
 ```html
 <script defer src="./parachute.global.js"></script>
@@ -31,7 +36,7 @@ For an app that uses classic scripts, download [the standalone browser bundle](h
 
 In `app.js` use `Parachute.createCommands` and `Parachute.mountCommands`. The local files are sufficient at runtime.
 
-## Register a command
+## Register a command and show the shortcut
 
 Paste this into a browser module in your app. The fixed target is suitable for this single-clip example.
 
@@ -43,7 +48,7 @@ document.body.append(root);
 const commands = createCommands({ target: () => "interview:1" });
 
 commands.registerAction({
-  name: "gaps",
+  name: "skip",
   title: "Preview silence removal",
   kind: "preview",
   input: {
@@ -56,6 +61,7 @@ commands.registerAction({
   },
 });
 
+// Show the Actions cue and listen for the shortcut.
 const surface = mountCommands({ root, commands });
 window.addEventListener("pagehide", (event) => {
   if (event.persisted) return;
@@ -65,11 +71,11 @@ window.addEventListener("pagehide", (event) => {
 });
 ```
 
-The root package exports both functions. You can also import the registry from `@parachute/sdk/commands` and the DOM surface from `@parachute/sdk/surface`. Mount one surface per document. Pass `label` to `mountCommands` to customize the noninteractive cue. In a component, dispose the surface and registry when the component unmounts.
+The root package exports both functions. You can also import the registry from `@parachute/sdk/commands` and the DOM surface from `@parachute/sdk/surface`. Mount one surface per document. Pass `label` to `mountCommands` to customize the cue text or set the CSS variable `--pc-accent` to change the dot color. In a component, dispose the surface and registry when the component unmounts.
 
 ### Add a navigation command
 
-Insert this before `mountCommands` in the example above. Use the current `exporttab` alias with empty parentheses, for example `exporttab-ptkrhr()`. The handler reveals and focuses the Export heading. It writes no file.
+Insert this before `mountCommands` in the example above. Type `view()` and press Return. The handler reveals and focuses the Export heading. It writes no file.
 
 ```js
 const exportSection = document.createElement("section");
@@ -82,7 +88,7 @@ exportSection.append(exportHeading);
 root.before(exportSection);
 
 commands.registerAction({
-  name: "exporttab",
+  name: "view",
   title: "Open Export",
   kind: "navigate",
   run() {
@@ -96,13 +102,15 @@ commands.registerAction({
 ### Scope and limits
 
 - Register up to 16 actions per registry. Names start with a lowercase letter and contain only lowercase letters or digits, with at most 16 characters. Titles take up to 60 characters.
-- Each command accepts up to four positional integers, with bounds within ±1,000,000,000. Show a unit where relevant. A zero-argument action uses `alias()`. Return a one-line receipt of up to 200 characters, synchronously or as a promise.
+- Each command accepts up to four positional integers, with bounds within ±1,000,000,000. Show a unit where relevant. A zero-argument action uses `view()` in the example above. Return a one-line receipt of up to 200 characters, synchronously or as a promise.
 - Return `null` when no selection is available. In a real editor, include the window, selection, revision, and a monotonic generation in the target key. On every change, including A → B → A, advance the key, call `commands.invalidate()`, and then call `surface.refresh()`. In-flight handlers receive an abort signal. Check the signal and target before presenting async results.
-- App code implements each effect. Use this surface for reads, previews, and navigation. Keep saves, publishing and other consequential changes behind the app’s human approval path. An alias or a keyboard event does not verify who approved an action.
+- App code implements each effect. Use this surface for reads, previews, and navigation. Keep saves, publishing and other consequential changes behind the app’s human approval path. A keystroke alone cannot verify human approval.
 
-### Where it runs
+### Selection and session behavior
 
-Use the SDK in a modern browser or an Electron renderer. Automated coverage includes the Electron keyboard flow, typed previews, stale and replayed commands, and opening a tab without writing a file. A separate macOS AppKit prototype produced typed previews and matching Skydive readbacks in hands-on trials. Those trials establish feasibility in that fixture. First-use discovery in fresh agent sessions and HeyClicky behavior are unverified.
+Command names stay the same across sessions and windows. Each call to `commands.open()` binds a single submission to the current target. Opening another session closes the previous one. The mounted surface manages this automatically and clears partial input when refreshed.
+
+Text alone carries no target identity. Entering `skip(750)` again in a new session acts on that session’s selection. For sensitive operations, keep a separate approval step in your app.
 
 ## Work on the SDK
 

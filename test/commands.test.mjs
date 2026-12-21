@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { createCommands, COMMAND_LIMITS } from "@parachute/sdk/commands";
 
 const minimum = { type: "integer", minimum: 100, maximum: 5000, unit: "ms" };
-const aliasOf = (signature) => /· ([a-z0-9]+-[a-z0-9]{6})\(/.exec(signature)[1];
 
 // A window with one clip. The target is opaque and carries a generation that only grows.
 function editor(id = "a") {
@@ -18,7 +17,7 @@ function editor(id = "a") {
     commands.invalidate();
   };
   commands.registerAction({
-    name: "gaps",
+    name: "skip",
     title: "Preview silence removal",
     kind: "preview",
     input: { minimum_ms: minimum },
@@ -43,10 +42,12 @@ test("signatures are readable and a typed command returns the receipt", async ()
   const { commands, state } = editor();
   const session = commands.open();
   assert.equal(session.signatures.length, 2);
-  assert.match(session.signatures[0], /^Preview silence removal · gaps-[2-9a-z]{6}\(minimum_ms\) · integer 100–5000 ms$/);
-  assert.match(session.signatures[1], /^Open export tab · view-[2-9a-z]{6}\(\)$/);
+  assert.deepEqual(session.signatures, [
+    "Preview silence removal · skip(minimum_ms) · integer 100–5000 ms",
+    "Open export tab · view()",
+  ]);
   assert.ok(Object.isFrozen(session.signatures));
-  assert.equal(await session.submit(`  ${aliasOf(session.signatures[0])}( 1650 ) `), "1.65 s · a");
+  assert.equal(await session.submit("  skip( 1650 ) "), "1.65 s · a");
   assert.equal(state.preview.minimum_ms, 1650);
   assert.equal(state.preview.target, "a:clip-1:1:0");
 });
@@ -54,64 +55,69 @@ test("signatures are readable and a typed command returns the receipt", async ()
 test("zero-argument navigation takes empty parentheses only", async () => {
   const { commands, state } = editor();
   let s = commands.open();
-  const alias = aliasOf(s.signatures[1]);
-  await assert.rejects(s.submit(alias), { message: "Malformed command" });
+  await assert.rejects(s.submit("view"), { message: "Malformed command" });
   s = commands.open();
-  await assert.rejects(s.submit(`${aliasOf(s.signatures[1])}(1)`), { message: "Wrong number of values" });
+  await assert.rejects(s.submit("view(1)"), { message: "Wrong number of values" });
   s = commands.open();
-  assert.equal(await s.submit(`${aliasOf(s.signatures[1])}()`), "Export tab open");
+  assert.equal(await s.submit("view()"), "Export tab open");
   assert.equal(state.tab, "export");
 });
 
-test("two windows: aliases never cross registries", async () => {
+test("two windows: the same name runs only where it was typed", async () => {
   const a = editor("a");
   const b = editor("b");
   const sa = a.commands.open();
   const sb = b.commands.open();
-  const all = [...sa.signatures, ...sb.signatures].map(aliasOf);
-  assert.equal(new Set(all).size, all.length);
-  await assert.rejects(sb.submit(`${aliasOf(sa.signatures[0])}(500)`), { message: "Unknown command" });
-  assert.equal(b.state.preview, null);
+  assert.deepEqual(sa.signatures, sb.signatures);
+  assert.equal(await sb.submit("skip(500)"), "0.50 s · b");
+  assert.equal(b.state.preview.target, "b:clip-1:1:0");
   assert.equal(a.state.preview, null);
+  assert.equal(await sa.submit("skip(900)"), "0.90 s · a");
 });
 
-test("wrong alias, a stale session and replay are refused", async () => {
+test("an unknown name, a stale session and a used session are refused", async () => {
   const { commands, state } = editor();
   let s = commands.open();
-  await assert.rejects(s.submit("gaps-222222(500)"), { message: "Unknown command" });
-  await assert.rejects(s.submit(`${aliasOf(s.signatures[0])}(500)`), { message: "Session closed" });
+  await assert.rejects(s.submit("trim(500)"), { message: "Unknown command" });
+  await assert.rejects(s.submit("skip(500)"), { message: "Session closed" }); // one attempt each
+
+  // A name is the registered name and nothing else: no suffix, no prefix match.
+  for (const text of ["skip-(500)", "ski(500)", "skips(500)"]) {
+    await assert.rejects(commands.open().submit(text), { message: /^(Malformed|Unknown) command$/ });
+  }
 
   const old = commands.open();
-  const oldAlias = aliasOf(old.signatures[0]);
   const fresh = commands.open(); // opening again ends the earlier session
-  await assert.rejects(old.submit(`${oldAlias}(500)`), { message: "Session closed" });
-  await assert.rejects(fresh.submit(`${oldAlias}(500)`), { message: "Unknown command" });
+  await assert.rejects(old.submit("skip(500)"), { message: "Session closed" });
   assert.equal(state.preview, null);
-
-  s = commands.open();
-  const command = `${aliasOf(s.signatures[0])}(500)`;
-  assert.equal(await s.submit(command), "0.50 s · a");
-  await assert.rejects(s.submit(command), { message: "Session closed" });
-  const next = commands.open();
-  await assert.rejects(next.submit(command), { message: "Unknown command" });
+  assert.equal(await fresh.submit("skip(500)"), "0.50 s · a");
+  await assert.rejects(fresh.submit("skip(500)"), { message: "Session closed" });
 });
 
-test("aliases roll over on every open and never repeat", () => {
-  const { commands } = editor();
-  const seen = new Set();
-  for (let i = 0; i < 500; i++) {
-    for (const signature of commands.open().signatures) {
-      const alias = aliasOf(signature);
-      assert.ok(!seen.has(alias));
-      seen.add(alias);
-    }
+test("names are stable: every open shows the same signatures, and a repeat in a fresh session runs", async () => {
+  const { commands, state } = editor();
+  const first = commands.open().signatures;
+  for (let i = 0; i < 20; i++) assert.deepEqual(commands.open().signatures, first);
+  for (const value of [500, 500, 750]) {
+    assert.equal(await commands.open().submit(`skip(${value})`), `${(value / 1000).toFixed(2)} s · a`);
   }
+  assert.equal(state.preview.minimum_ms, 750);
+});
+
+test("a session keeps the catalog it showed", async () => {
+  const commands = createCommands({ target: () => "t" });
+  const off = commands.registerAction({ name: "info", title: "Clip info", kind: "read", run: () => "first" });
+  const s = commands.open();
+  off();
+  commands.registerAction({ name: "info", title: "Something else", kind: "read", run: () => "second" });
+  await assert.rejects(s.submit("info()"), { message: "Session closed" });
+  assert.equal(await commands.open().submit("info()"), "second");
 });
 
 test("A→B→A: a session opened on A is stale after returning to A", async () => {
   const { commands, select, state } = editor();
   const s = commands.open();
-  const command = `${aliasOf(s.signatures[0])}(500)`;
+  const command = "skip(500)";
   select("clip-2");
   select("clip-1");
   await assert.rejects(s.submit(command), { message: "Session closed" });
@@ -119,7 +125,7 @@ test("A→B→A: a session opened on A is stale after returning to A", async () 
   // Same, when the host's key changes but it never calls invalidate().
   const quiet = commands.open();
   state.generation += 1;
-  await assert.rejects(quiet.submit(`${aliasOf(quiet.signatures[0])}(500)`), { message: "Target changed" });
+  await assert.rejects(quiet.submit("skip(500)"), { message: "Target changed" });
   assert.equal(state.preview, null);
 });
 
@@ -128,11 +134,11 @@ test("a missing or broken target fails closed", async () => {
   state.available = false;
   const s = commands.open();
   assert.deepEqual(s.signatures, []);
-  await assert.rejects(s.submit("gaps-222222(500)"), { message: "No target" });
+  await assert.rejects(s.submit("skip(500)"), { message: "No target" });
   state.available = true;
   const live = commands.open();
   state.available = false;
-  await assert.rejects(live.submit(`${aliasOf(live.signatures[0])}(500)`), { message: "Target changed" });
+  await assert.rejects(live.submit("skip(500)"), { message: "Target changed" });
 
   for (const target of [() => "", () => 7, () => "x".repeat(COMMAND_LIMITS.targetLength + 1), () => { throw Error("boom"); }]) {
     const c = createCommands({ target });
@@ -145,14 +151,13 @@ test("bounds and malformed numbers are refused without echoing the input", async
   const { commands, state } = editor();
   for (const value of ["99", "5001", "-1", "1.5", "1e3", "0x10", "+500", "0500", "", "500,1", "１０００", "99999999999"]) {
     const s = commands.open();
-    const error = await s.submit(`${aliasOf(s.signatures[0])}(${value})`).catch((e) => e);
+    const error = await s.submit(`skip(${value})`).catch((e) => e);
     assert.ok(error instanceof Error, value);
-    assert.ok(!error.message.includes(aliasOf(s.signatures[0])), value);
     if (value.length > 1) assert.ok(!error.message.includes(value) || value === "5001", value);
   }
   for (const edge of [100, 5000]) {
     const s = commands.open();
-    assert.match(await s.submit(`${aliasOf(s.signatures[0])}(${edge})`), /s · a/);
+    assert.match(await s.submit(`skip(${edge})`), /s · a/);
   }
   assert.equal(state.preview.minimum_ms, 5000);
 });
@@ -170,10 +175,10 @@ test("malformed text and oversized input are refused", async () => {
   ];
   for (const make of cases) {
     const s = commands.open();
-    await assert.rejects(s.submit(make(aliasOf(s.signatures[0]))), { message: "Malformed command" });
+    await assert.rejects(s.submit(make("skip")), { message: "Malformed command" });
   }
   const s = commands.open();
-  const exact = `${aliasOf(s.signatures[0])}(500)`.padEnd(COMMAND_LIMITS.commandLength, " ");
+  const exact = "skip(500)".padEnd(COMMAND_LIMITS.commandLength, " ");
   assert.equal(exact.length, COMMAND_LIMITS.commandLength);
   assert.equal(await s.submit(exact), "0.50 s · a");
 });
@@ -184,7 +189,7 @@ test("overlapping submit is refused and the first one still lands", async () => 
   let runs = 0;
   commands.registerAction({ name: "slow", title: "Slow read", kind: "read", run: async () => (runs++, await gate.promise) });
   const s = commands.open();
-  const command = `${aliasOf(s.signatures[0])}()`;
+  const command = "slow()";
   const first = s.submit(command);
   await assert.rejects(s.submit(command), { message: "Busy" });
   gate.resolve("done");
@@ -205,7 +210,7 @@ test("invalidation while a handler awaits aborts it and rejects", async () => {
     },
   });
   const s = commands.open();
-  const pending = s.submit(`${aliasOf(s.signatures[0])}()`);
+  const pending = s.submit("slow()");
   commands.invalidate();
   assert.equal(seen.aborted, true);
   await assert.rejects(pending, { message: "Command cancelled" });
@@ -216,7 +221,7 @@ test("a target that changes during the await is caught after it", async () => {
   const commands = createCommands({ target: () => key });
   commands.registerAction({ name: "slow", title: "Slow read", kind: "read", run: async () => ((key = "t2"), "late") });
   const s = commands.open();
-  await assert.rejects(s.submit(`${aliasOf(s.signatures[0])}()`), { message: "Target changed" });
+  await assert.rejects(s.submit("slow()"), { message: "Target changed" });
 });
 
 test("closing the session, registration changes and disposal abort what is in flight", async () => {
@@ -229,22 +234,22 @@ test("closing the session, registration changes and disposal abort what is in fl
     run: (_i, { signal }) => (signals.push(signal), new Promise(() => {})),
   });
   let s = commands.open();
-  let pending = s.submit(`${aliasOf(s.signatures[0])}()`);
+  let pending = s.submit("hang()");
   s.close();
   await assert.rejects(pending, { message: "Command cancelled" });
 
   s = commands.open();
-  pending = s.submit(`${aliasOf(s.signatures[0])}()`);
+  pending = s.submit("hang()");
   const off = commands.registerAction({ name: "other", title: "Other", kind: "read", run: () => "x" });
   await assert.rejects(pending, { message: "Command cancelled" });
 
   s = commands.open();
-  pending = s.submit(`${aliasOf(s.signatures[0])}()`);
+  pending = s.submit("hang()");
   off();
   await assert.rejects(pending, { message: "Command cancelled" });
 
   s = commands.open();
-  pending = s.submit(`${aliasOf(s.signatures[0])}()`);
+  pending = s.submit("hang()");
   commands.dispose();
   await assert.rejects(pending, { message: "Command cancelled" });
   assert.ok(signals.every((signal) => signal.aborted));
@@ -252,7 +257,7 @@ test("closing the session, registration changes and disposal abort what is in fl
 
   const after = commands.open();
   assert.deepEqual(after.signatures, []);
-  await assert.rejects(after.submit("hang-222222()"), { message: "Commands closed" });
+  await assert.rejects(after.submit("hang()"), { message: "Commands closed" });
   assert.throws(() => commands.registerAction({ name: "late", title: "Late", kind: "read", run: () => "x" }), /disposed/);
   commands.dispose();
 });
@@ -263,9 +268,9 @@ test("unregister and an abort signal remove the action and end open sessions", a
   const off = commands.registerAction({ name: "info", title: "Clip info", kind: "read", run: () => "20 s" }, { signal: lifetime.signal });
   let s = commands.open();
   assert.equal(s.signatures.length, 3);
-  const alias = aliasOf(s.signatures[2]);
   lifetime.abort();
-  await assert.rejects(s.submit(`${alias}()`), { message: "Session closed" });
+  await assert.rejects(s.submit("info()"), { message: "Session closed" });
+  await assert.rejects(commands.open().submit("info()"), { message: "Unknown command" });
   s = commands.open();
   assert.equal(s.signatures.length, 2);
   off(); // idempotent after the signal
@@ -284,7 +289,7 @@ test("invalid registration options leave the current session and catalog intact"
   for (const options of [{ signal: {} }, { signal: null }, { signal: Object.create(AbortSignal.prototype) }, { extra: true }]) {
     assert.throws(() => commands.registerAction(action, options), TypeError);
   }
-  assert.equal(await open.submit(`${aliasOf(open.signatures[1])}()`), "Export tab open");
+  assert.equal(await open.submit("view()"), "Export tab open");
   assert.equal(commands.open().signatures.length, 2);
 });
 
@@ -315,7 +320,7 @@ test("completion and handler failure release the submit abort listener and consu
       },
     });
     const session = commands.open();
-    const text = `${aliasOf(session.signatures[0])}()`;
+    const text = "info()";
     if (succeeds) assert.equal(await session.submit(text), "OK");
     else await assert.rejects(session.submit(text), { message: "Command failed" });
     assert.equal(getEventListeners(held, "abort").length, 0);
@@ -357,15 +362,14 @@ test("a failing handler or bad receipt yields a short safe error", async () => {
   }
   for (const name of Object.keys(receipts)) {
     const s = commands.open();
-    const signature = s.signatures.find((line) => line.startsWith(`${name} ·`));
-    const error = await s.submit(`${aliasOf(signature)}()`).catch((e) => e);
+    const error = await s.submit(`${name}()`).catch((e) => e);
     assert.equal(error.message, name === "throws" ? "Command failed" : "Invalid receipt");
   }
 });
 
 test("registration is validated strictly", () => {
   const commands = createCommands({ target: () => "t" });
-  const ok = { name: "gaps", title: "Preview", kind: "preview", input: { ms: minimum }, run: () => "x" };
+  const ok = { name: "skip", title: "Preview", kind: "preview", input: { ms: minimum }, run: () => "x" };
   const bad = [
     null,
     { ...ok, name: "Gaps" },
@@ -411,12 +415,13 @@ test("several inputs and negative ranges read clearly", async () => {
     run: ({ frame, offset_db }) => `frame ${frame} at ${offset_db} dB`,
   });
   const s = commands.open();
-  assert.match(s.signatures[0], /^Go to frame · move-[2-9a-z]{6}\(frame, offset_db\) · frame integer 0–100, offset_db integer -60 to 0 dB$/);
-  assert.equal(await s.submit(`${aliasOf(s.signatures[0])}(12, -6)`), "frame 12 at -6 dB");
+  assert.equal(s.signatures[0], "Go to frame · move(frame, offset_db) · frame integer 0–100, offset_db integer -60 to 0 dB");
+  assert.equal(await s.submit("move(12, -6)"), "frame 12 at -6 dB");
 });
 
-test("the module is browser-safe: no imports, no Node or Electron, no eval", () => {
+test("the module is browser-safe: no imports, no Node or Electron, no eval, no randomness", () => {
   const source = readFileSync(new URL("../dist/commands.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /\bimport\b|\brequire\(/);
   assert.doesNotMatch(source, /node:|electron|process\.|Buffer|\beval\b|new Function|fetch\(|XMLHttpRequest|WebSocket/);
+  assert.doesNotMatch(source, /crypto|getRandomValues|Math\.random|alias/i);
 });

@@ -24,6 +24,15 @@ const SNAPSHOT = `(() => {
     cueFocusable: cue ? cue.tabIndex >= 0 || cue.hasAttribute("role") : null,
     cueRect: cue ? [cue.getBoundingClientRect().x + 4, cue.getBoundingClientRect().y + 4] : null,
     cueOpacity: cue ? getComputedStyle(cue).opacity : null,
+    cueTitle: cue ? cue.title : null,
+    dot: q("dot") ? {
+      hidden: q("dot").getAttribute("aria-hidden"),
+      width: q("dot").getBoundingClientRect().width,
+      color: getComputedStyle(q("dot")).backgroundColor,
+      first: cue.firstElementChild === q("dot"),
+    } : null,
+    chord: q("chord") ? q("chord").tagName + ":" + q("chord").textContent : null,
+    shortcut: q("input") ? q("input").getAttribute("aria-keyshortcuts") : null,
     receipt: text(q("receipt")),
     receiptRole: q("receipt") ? q("receipt").getAttribute("role") : null,
     error: text(q("error")),
@@ -105,17 +114,6 @@ export async function run(window, { blocked }) {
     for (const character of text)
       contents.sendInputEvent({ type: "char", keyCode: character });
   };
-  const alias = (state, title) => {
-    const line = state.signatures.find((signature) =>
-      signature.startsWith(`${title} · `),
-    );
-    const found = line && / · ([a-z0-9-]+)\(/.exec(line);
-    if (!found)
-      throw new Error(
-        `No signature for "${title}" in ${JSON.stringify(state.signatures)}`,
-      );
-    return found[1];
-  };
   async function submit(text, done, what) {
     type(text);
     await until((s) => s.value === text, `"${text}" in the field`);
@@ -129,8 +127,25 @@ export async function run(window, { blocked }) {
     let s = await until((x) => x.mounted, "the surface");
     check(
       "default cue names the chord",
-      s.cue === `Commands · ${CHORD}`,
-      s.cue,
+      s.cue === `Actions · ${CHORD}` && s.chord === `KBD:${CHORD}`,
+      s,
+    );
+    check(
+      "a small bright dot leads the cue and is hidden from assistive technology",
+      s.dot &&
+        s.dot.first &&
+        s.dot.hidden === "true" &&
+        s.dot.width >= 5 &&
+        s.dot.width <= 10 &&
+        s.dot.color === "rgb(255, 90, 54)",
+      s.dot,
+    );
+    check(
+      "the shortcut is spelled out for a pointer and for assistive technology",
+      s.cueTitle ===
+        `Press ${APPLE ? "Shift+Command+K" : CHORD} to type an action in this window` &&
+        s.shortcut === (APPLE ? "Meta+Shift+K" : "Control+Shift+K"),
+      s,
     );
     check(
       "cue is plain text, not a control",
@@ -192,16 +207,13 @@ export async function run(window, { blocked }) {
       s.signatures,
     );
     check(
-      "signatures carry title, alias and range",
-      /^Preview silence removal · gaps-[a-z0-9]{6}\(minimum_ms\) · integer 100–5000 ms$/.test(
-        s.signatures[0],
-      ) &&
-        /^Measure qualifying silence · measure-[a-z0-9]{6}\(minimum_ms\) · integer 100–5000 ms$/.test(
-          s.signatures[1],
-        ) &&
-        /^Open Export Presets tab · view-[a-z0-9]{6}\(\)$/.test(
-          s.signatures[2],
-        ),
+      "signatures carry title, plain name and range",
+      s.signatures.join("\n") ===
+        [
+          "Preview silence removal · skip(minimum_ms) · integer 100–5000 ms",
+          "Measure qualifying silence · measure(minimum_ms) · integer 100–5000 ms",
+          "Open Export Presets tab · view()",
+        ].join("\n"),
       s.signatures,
     );
     check(
@@ -223,9 +235,9 @@ export async function run(window, { blocked }) {
 
     // 3. Preview at 0.75 s: three cuts, 15.60 s, and the original as it was.
     const bars = s.bars;
-    const first = alias(s, "Preview silence removal");
+    const shown = s.signatures.join();
     s = await submit(
-      `${first}(750)`,
+      "skip(750)",
       (x) => x.receipt.startsWith("Preview"),
       "the preview receipt",
     );
@@ -253,28 +265,42 @@ export async function run(window, { blocked }) {
       s.error === "" && s.value === "" && s.active === "input",
       s,
     );
-    const receipt = s.receipt;
     check(
-      "aliases are new after a command",
-      alias(s, "Preview silence removal") !== first,
+      "the signatures are the same after a command",
+      s.signatures.join() === shown,
       s.signatures,
     );
 
-    // 4. Refusals leave the receipt alone, and the next keystroke clears the message.
+    // 4. The same command again is a new attempt in a new session, and it runs.
+    await page(
+      'document.getElementById("preview").textContent = "cleared by the test"',
+    );
     s = await submit(
-      `${first}(750)`,
-      (x) => x.error !== "",
-      "a refusal of the replayed alias",
+      "skip(750)",
+      (x) => x.preview === "0.75 s · 3 cuts · 15.60 s",
+      "the same command to run again",
     );
     check(
-      "replayed alias is refused",
+      "the same plain command runs again",
+      s.error === "" && s.value === "" && s.receipt.startsWith("Preview"),
+      s,
+    );
+    const receipt = s.receipt;
+
+    // Refusals leave the receipt alone, and the next keystroke clears the message.
+    s = await submit(
+      "trim(750)",
+      (x) => x.error !== "",
+      "a refusal of a name that is not registered",
+    );
+    check(
+      "an unregistered name is refused",
       s.error === "Unknown command" && s.receipt === receipt && s.cuts === 3,
       s,
     );
-    const second = alias(s, "Preview silence removal");
     await page("document.querySelector('[data-parachute=\"input\"]').select()");
     s = await submit(
-      `${second}(50)`,
+      "skip(50)",
       (x) => x.error !== "Unknown command" && x.error !== "",
       "a refusal of 50 ms",
     );
@@ -298,11 +324,10 @@ export async function run(window, { blocked }) {
 
     // An Enter that belongs to an IME composition must not dispatch. Electron cannot send a
     // real composition, so this one event is synthetic.
-    const measureAlias = alias(s, "Measure qualifying silence");
     await page("document.querySelector('[data-parachute=\"input\"]').select()");
-    type(`${measureAlias}(1500)`);
+    type("measure(1500)");
     s = await until(
-      (x) => x.value === `${measureAlias}(1500)`,
+      (x) => x.value === "measure(1500)",
       "the measure command in the field",
     );
     check("typing clears the stale message", s.error === "", s.error);
@@ -312,7 +337,7 @@ export async function run(window, { blocked }) {
     s = await settle();
     check(
       "Return inside a composition does not dispatch",
-      s.receipt === receipt && s.value === `${measureAlias}(1500)`,
+      s.receipt === receipt && s.value === "measure(1500)",
       s,
     );
     key("Enter");
@@ -321,7 +346,7 @@ export async function run(window, { blocked }) {
       "the measurement receipt",
     );
     check(
-      "a retry with a new alias measures: 1 gap, 2.20 s",
+      "measure(1500): 1 gap, 2.20 s",
       /^Measured · Interview r1 · at least 1\.50 s · 1 gap · 2\.20 s of silence · Check \d{6}$/.test(
         s.receipt,
       ) && s.error === "",
@@ -334,33 +359,28 @@ export async function run(window, { blocked }) {
       s,
     );
 
-    // 5. A new revision retires what was on screen.
-    const stale = alias(s, "Preview silence removal");
-    const measured = s.receipt;
+    // 5. A new revision retires what was on screen, a half-typed command included.
+    type("skip(75");
+    await until((x) => x.value === "skip(75", "a half-typed command");
     await page('document.getElementById("new-revision").click()');
     s = await until((x) => x.meta === "Revision 2 · 20.00 s", "revision 2");
     check(
-      "a new revision shows new aliases and drops the old preview",
-      alias(s, "Preview silence removal") !== stale &&
-        s.preview === "None" &&
-        s.cuts === 0,
+      "a new revision drops the old preview and the half-typed command",
+      s.value === "" && s.preview === "None" && s.cuts === 0 && s.open,
       s,
     );
-    s = await submit(
-      `${stale}(750)`,
-      (x) => x.error !== "",
-      "a refusal of the stale alias",
-    );
+    type("0)");
+    await until((x) => x.value === "0)", "the rest of the command");
+    key("Enter");
+    s = await until((x) => x.error !== "", "a refusal of the leftover text");
     check(
-      "alias from revision 1 is refused on revision 2",
-      s.error === "Unknown command" &&
-        s.receipt === measured &&
-        s.preview === "None",
+      "the rest of that command reaches nothing on revision 2",
+      s.error === "Malformed command" && s.preview === "None",
       s,
     );
     await page("document.querySelector('[data-parachute=\"input\"]').select()");
     s = await submit(
-      `${alias(s, "Preview silence removal")}(1250)`,
+      "skip(1250)",
       (x) => x.receipt.startsWith("Preview"),
       "a preview on revision 2",
     );
@@ -372,33 +392,43 @@ export async function run(window, { blocked }) {
       s,
     );
 
-    // 6. Selection: A to B and back to A is a new target.
-    const beforeSwitch = alias(s, "Preview silence removal");
+    // 6. Selection: text typed for one clip is never sent to another, and A to B and back
+    // to A is a new target.
+    type("skip(125");
+    await until((x) => x.value === "skip(125", "a half-typed command");
     await page('document.getElementById("clip-roomtone").click()');
-    await until((x) => x.meta === "Revision 1 · 12.00 s", "the second clip");
+    s = await until((x) => x.meta === "Revision 1 · 12.00 s", "the second clip");
+    check(
+      "selecting another clip empties the field",
+      s.value === "" && s.error === "" && s.active === "input",
+      s,
+    );
+    type("0)");
+    await until((x) => x.value === "0)", "the rest of the command");
+    key("Enter");
+    s = await until((x) => x.error !== "", "a refusal on the second clip");
+    check(
+      "the half-typed command never reaches the second clip",
+      s.error === "Malformed command" && s.preview === "None" && s.cuts === 0,
+      s,
+    );
     await page('document.getElementById("clip-interview").click()');
     s = await until(
       (x) => x.meta === "Revision 2 · 20.00 s",
       "the first clip again",
     );
-    s = await submit(
-      `${beforeSwitch}(1250)`,
-      (x) => x.error !== "",
-      "a refusal after A, B, A",
-    );
     check(
-      "alias from before A→B→A is refused",
-      s.error === "Unknown command" && s.preview === "None",
+      "coming back shows a clean field and no preview",
+      s.value === "" && s.error === "" && s.preview === "None",
       s,
     );
-    await page("document.querySelector('[data-parachute=\"input\"]').select()");
     s = await submit(
-      `${alias(s, "Preview silence removal")}(1250)`,
+      "skip(1250)",
       (x) => x.preview !== "None",
       "a preview after reselecting",
     );
     check(
-      "a fresh alias works after reselecting",
+      "the same name works after reselecting",
       s.preview === "1.25 s · 2 cuts · 16.40 s" && s.error === "",
       s,
     );
@@ -412,7 +442,7 @@ export async function run(window, { blocked }) {
       s,
     );
     s = await submit(
-      `${alias(s, "Open Export Presets tab")}()`,
+      "view()",
       (x) => x.receipt.startsWith("Opened"),
       "the navigation receipt",
     );
@@ -461,7 +491,7 @@ export async function run(window, { blocked }) {
     );
     check(
       "the receipt stays after Escape",
-      s.receipt === navigated && s.cue === `Commands · ${CHORD}`,
+      s.receipt === navigated && s.cue === `Actions · ${CHORD}`,
       s,
     );
 

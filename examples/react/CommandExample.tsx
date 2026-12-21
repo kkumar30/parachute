@@ -10,7 +10,8 @@ export default function CommandExample() {
 
     const commands = createCommands({ target: () => "interview:1" });
     commands.registerAction({
-      name: "exporttab",
+      // The name is the command: this one is typed as view().
+      name: "view",
       title: "Open Export tab",
       kind: "navigate",
       run() {

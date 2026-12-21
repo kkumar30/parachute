@@ -7,8 +7,10 @@
  * can commit: an action is a preview, a read or a navigation, and anything that saves stays
  * behind the host's own controls.
  *
- * Aliases are not credentials. A keyboard event authenticates nobody; an alias only ties a
- * typed command to the signature shown for one target in one session.
+ * Command names are plain and stable: `skip(750)` is typed the same way in every session,
+ * window and release. A name is not a credential and a keyboard event authenticates nobody.
+ * What ties a typed command to what is on screen is the session: it is opened for one target,
+ * takes one attempt, and is refused once the target, the catalog or the session has changed.
  */
 export type ActionKind = "preview" | "read" | "navigate";
 export type IntegerInput = {
@@ -22,7 +24,7 @@ export type ActionContext = {
     readonly signal: AbortSignal;
 };
 export type Action<I extends Record<string, IntegerInput> = Record<string, IntegerInput>> = {
-    /** 1–16 characters, a–z then a–z or 0–9. Also the alias prefix, e.g. `gaps` → `gaps-ptkrhr`. */
+    /** 1–16 characters, a–z then a–z or 0–9. Typed exactly as registered, e.g. `skip` → `skip(750)`. */
     name: string;
     /** What a reader sees first, e.g. "Preview silence removal". 1–60 printable characters. */
     title: string;
@@ -35,7 +37,7 @@ export type Action<I extends Record<string, IntegerInput> = Record<string, Integ
     }>, context: ActionContext) => string | Promise<string>;
 };
 export type CommandSession = {
-    /** One line per action, e.g. `Preview silence removal · gaps-ptkrhr(minimum_ms) · integer 100–5000 ms`. */
+    /** One line per action, e.g. `Preview silence removal · skip(minimum_ms) · integer 100–5000 ms`. */
     readonly signatures: readonly string[];
     /** Resolves the receipt, or rejects with a short safe message. Single use: open a new session after any attempt. */
     submit(text: string): Promise<string>;

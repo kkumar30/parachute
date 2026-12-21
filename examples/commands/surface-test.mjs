@@ -14,9 +14,6 @@ const chord = () => {
   key(document.activeElement, "K", { code: "KeyK", shiftKey: true, metaKey: apple, ctrlKey: !apple });
 };
 const signatures = () => $("signatures").textContent;
-const alias = (prefix) =>
-  [...document.querySelectorAll(".pc-alias")].map((el) => el.textContent.split("(")[0])
-    .find((value) => value.startsWith(prefix + "-"));
 const submit = (text) => {
   $("input").value = text;
   key($("input"), "Enter");
@@ -55,10 +52,11 @@ for (let index = 0; index < 13; index += 1) {
     name: `read${index}`,
     title: `Inspect item ${index + 1}`,
     kind: "read",
-    run: () => "Item inspected",
+    run: () => ((reads += 1), "Item inspected"),
   });
 }
 
+let reads = 0;
 let deliver;
 const surfaceCommands = {
   open() {
@@ -69,7 +67,7 @@ const surfaceCommands = {
       async submit(text) {
         const receipt = await session.submit(text);
         // Delay delivery after the underlying SDK has already returned success.
-        return text.startsWith("gated-")
+        return text.startsWith("gated(")
           ? new Promise((resolve) => { deliver = () => resolve(receipt); })
           : receipt;
       },
@@ -84,7 +82,7 @@ window.runSurfaceChecks = async () => {
   const first = list.firstElementChild.textContent;
   const expected = [
     "X".repeat(60),
-    `${alias("validatedpreview")}(${fieldNames.join(", ")})`,
+    `validatedpreview(${fieldNames.join(", ")})`,
     fieldNames.map((name) => `${name} integer -1000000000 to 1000000000 abcdefgh`).join(", "),
   ].join(" · ");
   check("all fields, bounds and units of a long valid signature remain visible in full", first === expected, first);
@@ -98,21 +96,23 @@ window.runSurfaceChecks = async () => {
       list.scrollWidth <= list.clientWidth && document.documentElement.scrollWidth === innerWidth,
     { bounds: bounds.toJSON(), scrollHeight: list.scrollHeight, clientHeight: list.clientHeight },
   );
-  submit(`${alias("validatedpreview")}(1000000000,-1000000000,12,34)`);
+  submit("validatedpreview(1000000000,-1000000000,12,34)");
   await turn();
   check("the displayed four-parameter action accepts all four values", $("receipt").textContent === "Four parameters accepted");
 
-  submit(`${alias("slow")}()`);
+  submit("slow()");
+  $("input").value = "read0(";
   target = "window/clip/revision2";
   commands.invalidate();
   surface.refresh();
+  check("refresh empties a half-typed command", $("input").value === "", $("input").value);
   const refreshed = signatures();
-  const nextCommand = `${alias("slow")}()`;
+  const nextCommand = "slow()";
   submit(nextCommand);
   pending[0].resolve("Cancelled result");
   await turn();
   check(
-    "refresh aborts the old submission without changing the new aliases, input, busy state, or receipt",
+    "refresh aborts the old submission without changing the new signatures, input, busy state, or receipt",
     pending[0].signal.aborted && pending.length === 2 && signatures() === refreshed &&
       $("input").value === nextCommand && $("input").getAttribute("aria-busy") === "true" &&
       $("error").textContent === "" && $("receipt").textContent === "Four parameters accepted",
@@ -121,7 +121,7 @@ window.runSurfaceChecks = async () => {
   await turn();
   check("a new command succeeds immediately after refresh", $("receipt").textContent === "Current receipt");
 
-  submit(`${alias("slow")}()`);
+  submit("slow()");
   key($("input"), "Escape");
   chord();
   const reopened = signatures();
@@ -134,7 +134,29 @@ window.runSurfaceChecks = async () => {
       $("error").textContent === "" && $("receipt").textContent === "Current receipt",
   );
 
-  submit(`${alias("gated")}()`);
+  // A host that changes its target and tells nobody: the command typed for the old target
+  // is refused, and it is not left in the field one Return away from the new target.
+  $("input").value = "";
+  target = "window/clip/revision3";
+  submit("read0()");
+  await turn();
+  const refusal = $("error").textContent;
+  const left = $("input").value;
+  key($("input"), "Enter");
+  await turn();
+  check(
+    "a command typed before an unannounced target change is refused and cleared, and a second Return sends nothing",
+    refusal === "Target changed" && left === "" && reads === 0 && $("receipt").textContent === "Current receipt",
+    { refusal, left, reads },
+  );
+  submit("read0()");
+  await turn();
+  check("the same name typed again for the new target runs", reads === 1 && $("receipt").textContent === "Item inspected");
+  submit("slow()");
+  pending[3].resolve("Current receipt");
+  await turn();
+
+  submit("gated()");
   await turn();
   if (!deliver) throw new Error("The gated command did not reach the SDK");
   key($("input"), "Escape");

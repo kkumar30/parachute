@@ -4,7 +4,7 @@ import { mountCommands } from "@parachute/sdk/surface";
 
 const commands: Commands = createCommands({ target: () => null });
 commands.registerAction({
-  name: "gaps",
+  name: "skip",
   title: "Preview silence removal",
   kind: "preview",
   input: { minimum_ms: { type: "integer", minimum: 100, maximum: 5000, unit: "ms" } },
@@ -36,9 +36,10 @@ const off: () => void = commands.registerAction(
 off();
 const session: CommandSession = commands.open();
 const lines: readonly string[] = session.signatures;
+void lines;
 // @ts-expect-error Signatures are read-only.
 session.signatures.push("x");
-const receipt: Promise<string> = session.submit(lines[0] ?? "");
+const receipt: Promise<string> = session.submit("skip(750)");
 void receipt;
 
 const surface = mountCommands({ root: document.createElement("div"), commands, label: "Editor actions" });

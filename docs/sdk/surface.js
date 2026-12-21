@@ -1,7 +1,9 @@
 /**
- * The screen surface for typed commands: one quiet cue such as `Commands · ⇧⌘K`, and behind
- * the app-local chord, the current signatures and a single plain text field. Return
- * dispatches, Escape puts focus back, and the app's last receipt stays on screen.
+ * The screen surface for typed commands: one visible cue, a small bright dot and
+ * `Actions · ⇧⌘K` (`Actions · Ctrl+Shift+K` off Apple platforms), and behind the app-local
+ * chord, the current signatures and a single plain text field. A command is typed as its
+ * signature shows it, e.g. `skip(750)`. Return dispatches, Escape puts focus back, and the
+ * app's last receipt stays on screen.
  *
  * Browser-safe. No imports, no networking, no eval, no OS-level shortcut: the chord is a
  * keydown listener on the document that owns `root`, so it works only while this window has
@@ -10,10 +12,10 @@
  * It is written against the structure of `createCommands()` from `@parachute/sdk/commands`
  * and imports nothing from it.
  */
-const DEFAULT_LABEL = "Commands";
+const DEFAULT_LABEL = "Actions";
 const MAX_LABEL = 48;
 const MAX_LINE = 240;
-// Four maximum-length fields and their bounds can make a 467-character signature.
+// Four maximum-length fields and their bounds can make a 460-character signature.
 const MAX_SIGNATURE = 512;
 const MAX_COMMAND = 128;
 // C0/C1 controls, line and paragraph separators, bidi overrides and isolates.
@@ -21,15 +23,19 @@ const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u206
 const CSS = `
 .pc-commands{display:grid;gap:6px;min-width:0;max-width:100%;font:inherit;color:inherit;line-height:1.35;text-align:start}
 .pc-bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;min-width:0}
-.pc-cue{flex:0 1 auto;min-width:0;max-width:100%;font-size:.85em;opacity:.75;overflow-wrap:anywhere;cursor:default;user-select:none;-webkit-user-select:none}
+.pc-cue{flex:0 1 auto;min-width:0;max-width:100%;font-size:.85em;overflow-wrap:anywhere;cursor:default;user-select:none;-webkit-user-select:none}
+.pc-dot{display:inline-block;box-sizing:border-box;width:.55em;height:.55em;margin-inline-end:.55em;border-radius:50%;vertical-align:.06em;background:var(--pc-accent,#ff5a36);box-shadow:0 0 0 .2em color-mix(in srgb,var(--pc-accent,#ff5a36) 28%,transparent)}
+.pc-label{font-weight:600}
+.pc-chord{font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap;padding:.05em .4em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.4em}
+@media (forced-colors:active){.pc-dot{background:Highlight;box-shadow:none;forced-color-adjust:none}}
 .pc-receipt{flex:1 1 16ch;min-width:0;font-size:.85em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pc-receipt:empty,.pc-error:empty{display:none}
 .pc-panel{display:grid;gap:6px;min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;background:color-mix(in srgb,currentColor 4%,transparent)}
 .pc-panel[hidden]{display:none}
 .pc-signatures{display:grid;gap:2px;min-width:0;max-height:min(28vh,12rem);overflow:auto;overscroll-behavior:contain;margin:0;padding:0;list-style:none;font-size:.85em;font-variant-numeric:tabular-nums}
 .pc-signatures li{min-width:0;overflow-wrap:anywhere}
-.pc-alias,.pc-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.pc-alias{display:inline-block;max-width:100%;font-size:.95em;font-weight:600}
+.pc-call,.pc-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.pc-call{display:inline-block;max-width:100%;font-size:.95em;font-weight:600}
 .pc-range,.pc-empty{opacity:.75}
 .pc-empty{margin:0;font-size:.85em}
 .pc-input{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:4px 8px;font-size:.95em;line-height:1.4;color:inherit;background:color-mix(in srgb,currentColor 3%,transparent);border:1px solid color-mix(in srgb,currentColor 32%,transparent);border-radius:6px}
@@ -38,6 +44,14 @@ const CSS = `
 .pc-input[aria-busy="true"]{opacity:.7}
 .pc-error{margin:0;font-size:.85em;color:color-mix(in srgb,#d92d20 78%,currentColor);overflow-wrap:anywhere}
 `;
+// Refusals of `createCommands()` that mean the target or the session went away.
+const STALE = new Set([
+    "Target changed",
+    "Session closed",
+    "Command cancelled",
+    "No target",
+    "Commands closed",
+]);
 const styles = new WeakMap();
 function addStyles(root) {
     const node = root.getRootNode();
@@ -103,6 +117,7 @@ export function mountCommands(options) {
     const label = line(options.label, MAX_LABEL) || DEFAULT_LABEL;
     const apple = isApple(doc);
     const chord = apple ? "⇧⌘K" : "Ctrl+Shift+K";
+    const spoken = apple ? "Shift+Command+K" : chord;
     const id = `pc-${(serial += 1)}`;
     const make = (tag, name, part) => {
         const element = doc.createElement(tag);
@@ -112,8 +127,16 @@ export function mountCommands(options) {
     };
     const container = make("div", "pc-commands", "commands");
     const bar = make("div", "pc-bar", "bar");
+    // Plain text, not a control: the dot is decoration, and the words say what to press.
     const cue = make("span", "pc-cue", "cue");
-    cue.textContent = `${label} · ${chord}`;
+    cue.title = `Press ${spoken} to type an action in this window`;
+    const dot = make("span", "pc-dot", "dot");
+    dot.setAttribute("aria-hidden", "true");
+    const name = make("span", "pc-label", "label");
+    name.textContent = label;
+    const keys = make("kbd", "pc-chord", "chord");
+    keys.textContent = chord;
+    cue.append(dot, name, " · ", keys);
     const receipt = make("span", "pc-receipt", "receipt");
     receipt.setAttribute("role", "status");
     const panel = make("div", "pc-panel", "panel");
@@ -133,6 +156,7 @@ export function mountCommands(options) {
     input.setAttribute("autocorrect", "off");
     input.setAttribute("enterkeyhint", "go");
     input.setAttribute("aria-label", "Command");
+    input.setAttribute("aria-keyshortcuts", apple ? "Meta+Shift+K" : "Control+Shift+K");
     input.placeholder = "Type one command, then press Return";
     const error = make("p", "pc-error", "error");
     error.id = `${id}-error`;
@@ -167,7 +191,7 @@ export function mountCommands(options) {
             // A session that cannot close is already gone.
         }
     }
-    /** Replace the session: every attempt and every target gets aliases of its own. */
+    /** Replace the session: every attempt and every target gets a session of its own. */
     function renew() {
         endSession();
         let signatures = [];
@@ -180,7 +204,7 @@ export function mountCommands(options) {
         }
         const rows = signatures.map((signature) => {
             const item = doc.createElement("li");
-            // `Title · alias(inputs) · range`: the same characters, with the alias set apart.
+            // `Title · name(inputs) · range`: the same characters, with what is typed set apart.
             line(signature, MAX_SIGNATURE)
                 .split(" · ")
                 .forEach((part, index) => {
@@ -188,7 +212,7 @@ export function mountCommands(options) {
                     item.append(" · ");
                 const span = doc.createElement("span");
                 span.className =
-                    index === 0 ? "pc-title" : index === 1 ? "pc-alias" : "pc-range";
+                    index === 0 ? "pc-title" : index === 1 ? "pc-call" : "pc-range";
                 span.textContent = part;
                 item.append(span);
             });
@@ -267,7 +291,12 @@ export function mountCommands(options) {
         }
         else if (shown) {
             setError(refused);
-            input.select();
+            // A command refused because its target or session is gone was typed for something
+            // that is no longer there: it must not be one Return away from the next target.
+            if (STALE.has(refused))
+                input.value = "";
+            else
+                input.select();
         }
         if (shown)
             renew();
@@ -316,6 +345,8 @@ export function mountCommands(options) {
         refresh() {
             if (disposed || !shown)
                 return;
+            // Whatever was half typed was typed for the target that just went away.
+            input.value = "";
             setError("");
             renew();
         },

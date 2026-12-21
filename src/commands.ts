@@ -7,8 +7,10 @@
  * can commit: an action is a preview, a read or a navigation, and anything that saves stays
  * behind the host's own controls.
  *
- * Aliases are not credentials. A keyboard event authenticates nobody; an alias only ties a
- * typed command to the signature shown for one target in one session.
+ * Command names are plain and stable: `skip(750)` is typed the same way in every session,
+ * window and release. A name is not a credential and a keyboard event authenticates nobody.
+ * What ties a typed command to what is on screen is the session: it is opened for one target,
+ * takes one attempt, and is refused once the target, the catalog or the session has changed.
  */
 
 export type ActionKind = "preview" | "read" | "navigate";
@@ -23,7 +25,7 @@ export type IntegerInput = {
 export type ActionContext = { readonly target: string; readonly signal: AbortSignal };
 
 export type Action<I extends Record<string, IntegerInput> = Record<string, IntegerInput>> = {
-  /** 1–16 characters, a–z then a–z or 0–9. Also the alias prefix, e.g. `gaps` → `gaps-ptkrhr`. */
+  /** 1–16 characters, a–z then a–z or 0–9. Typed exactly as registered, e.g. `skip` → `skip(750)`. */
   name: string;
   /** What a reader sees first, e.g. "Preview silence removal". 1–60 printable characters. */
   title: string;
@@ -38,7 +40,7 @@ export type Action<I extends Record<string, IntegerInput> = Record<string, Integ
 };
 
 export type CommandSession = {
-  /** One line per action, e.g. `Preview silence removal · gaps-ptkrhr(minimum_ms) · integer 100–5000 ms`. */
+  /** One line per action, e.g. `Preview silence removal · skip(minimum_ms) · integer 100–5000 ms`. */
   readonly signatures: readonly string[];
   /** Resolves the receipt, or rejects with a short safe message. Single use: open a new session after any attempt. */
   submit(text: string): Promise<string>;
@@ -74,43 +76,13 @@ export const COMMAND_LIMITS = Object.freeze({
   magnitude: 1_000_000_000,
 });
 
-const ALPHABET = "234679abcdefghjkmnpqrstuvwxyz";
-const SUFFIX_LENGTH = 6;
 const NAME = /^[a-z][a-z0-9]{0,15}$/;
 const INPUT_NAME = /^[a-z][a-z0-9_]{0,23}$/;
 const UNIT = /^[A-Za-z%]{1,8}$/;
-const COMMAND = new RegExp(`^([a-z][a-z0-9]{0,15}-[${ALPHABET}]{${SUFFIX_LENGTH}})\\(([^()]*)\\)$`);
+const COMMAND = /^([a-z][a-z0-9]{0,15})\(([^()]*)\)$/;
 const INTEGER = /^-?(?:0|[1-9][0-9]{0,9})$/;
 // Printable, single line: no C0/C1 controls, no line or paragraph separators, no bidi overrides.
 const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
-
-// Aliases are never issued twice in this JS realm, across every registry, so text copied
-// from one window or an earlier session can never name an action somewhere else.
-const issued = new Set<string>();
-
-function randomSuffix(): string {
-  const crypto = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
-  if (typeof crypto?.getRandomValues !== "function") throw new Error("Secure random unavailable");
-  const limit = 256 - (256 % ALPHABET.length);
-  let suffix = "";
-  while (suffix.length < SUFFIX_LENGTH) {
-    for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
-      if (byte < limit && suffix.length < SUFFIX_LENGTH) suffix += ALPHABET[byte % ALPHABET.length];
-    }
-  }
-  return suffix;
-}
-
-function issueAlias(prefix: string): string {
-  for (let attempt = 0; attempt < 64; attempt++) {
-    const alias = `${prefix}-${randomSuffix()}`;
-    if (!issued.has(alias)) {
-      issued.add(alias);
-      return alias;
-    }
-  }
-  throw new Error("Alias space exhausted");
-}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -204,8 +176,8 @@ function range({ minimum, maximum, unit }: Field): string {
   return `integer ${span}${unit ? ` ${unit}` : ""}`;
 }
 
-function signature(entry: Entry, alias: string): string {
-  const head = `${entry.title} · ${alias}(${entry.fields.map((f) => f.name).join(", ")})`;
+function signature(entry: Entry): string {
+  const head = `${entry.title} · ${entry.name}(${entry.fields.map((f) => f.name).join(", ")})`;
   if (entry.fields.length === 0) return head;
   if (entry.fields.length === 1) return `${head} · ${range(entry.fields[0]!)}`;
   return `${head} · ${entry.fields.map((f) => `${f.name} ${range(f)}`).join(", ")}`;
@@ -231,7 +203,6 @@ export function createCommands(host: CommandsHost): Commands {
   const target = ownData(host, "target");
   if (typeof target !== "function") throw new TypeError("Invalid host: target");
   const getTarget: () => string | null = target.bind(host);
-  randomSuffix(); // fail closed now, not at the first open, when there is no secure random
 
   const entries = new Map<string, Entry>();
   const registrationListeners = new Map<Entry, () => void>();
@@ -282,14 +253,9 @@ export function createCommands(host: CommandsHost): Commands {
     const target = readTarget(getTarget);
     if (target === null) return closedSession("No target");
     const mine = epoch;
-    const aliases = new Map<string, Entry>();
-    const signatures = Object.freeze(
-      [...entries.values()].map((entry) => {
-        const alias = issueAlias(entry.name);
-        aliases.set(alias, entry);
-        return signature(entry, alias);
-      }),
-    );
+    // The catalog as it was shown: a name means what its signature said when the session opened.
+    const catalog = new Map(entries);
+    const signatures = Object.freeze([...catalog.values()].map(signature));
     let used = false;
     let pending = false;
     let controller: AbortController | undefined;
@@ -299,7 +265,7 @@ export function createCommands(host: CommandsHost): Commands {
       signatures,
       close() {
         used = true;
-        aliases.clear();
+        catalog.clear();
         controller?.abort();
         if (live === handle) live = undefined;
       },
@@ -311,8 +277,8 @@ export function createCommands(host: CommandsHost): Commands {
         if (typeof text !== "string" || text.length > COMMAND_LIMITS.commandLength) throw new Error("Malformed command");
         const match = COMMAND.exec(text.trim());
         if (!match) throw new Error("Malformed command");
-        const entry = aliases.get(match[1]!);
-        aliases.clear();
+        const entry = catalog.get(match[1]!);
+        catalog.clear();
         if (!entry) throw new Error("Unknown command");
         const raw = match[2]!.trim() === "" ? [] : match[2]!.split(",").map((part) => part.trim());
         if (raw.length !== entry.fields.length) throw new Error("Wrong number of values");

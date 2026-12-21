@@ -39,11 +39,14 @@ function live(context) {
   return state.clip;
 }
 
+// Three actions with plain, stable names. What is typed is exactly what is registered:
+// skip(750), measure(1500), view(). The same text works in every session and on every clip;
+// the session it is typed into decides which clip it reaches.
 const minimum = { type: "integer", minimum: 100, maximum: 5000, unit: "ms" };
 const commands = createCommands({ target });
 
 commands.registerAction({
-  name: "gaps",
+  name: "skip",
   title: "Preview silence removal",
   kind: "preview",
   input: { minimum_ms: minimum },

@@ -28,23 +28,23 @@
   </head>
   <body>
     <main>
-      <!-- The story. Each .beat is the words for one stretch of scrolling; .stage is the picture. -->
+      <!-- The two editors share a recording. Scroll position controls the walkthrough. -->
       <section class="story" id="start">
         <div class="stage">
           <header class="top">
             <a class="brand" href="#start">
               <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark" /></svg>Parachute
             </a>
-            <a class="pill small" href="#get">Get Parachute</a>
+            <a class="pill small" href="https://github.com/kkumar30/parachute">Get Parachute</a>
           </header>
           <div class="sky" aria-hidden="true"><div class="storm"></div><div class="clouds"></div></div>
 
           <div class="beats">
             <div class="beat" data-beat="hero">
               <h1>Give AI <span>screen agents</span> a shortcut.</h1>
-              <p>Parachute lets your app show AI what it can do. The AI can type one command and skip the hunt through menus.</p>
+              <p>Add a visible Actions shortcut to your app. A screen agent can read it, press the keys and run a command.</p>
               <p class="made-for">
-                <span>For AI that uses your screen, like</span>
+                <span>For screen agents like</span>
                 <span class="helper"><img src="assets/logos/skydive.png" alt="" width="40" height="40" />Skydive</span>
                 <span class="helper"><img class="tile" src="assets/logos/heyclicky.svg" alt="" width="40" height="40" />HeyClicky</span>
               </p>
@@ -54,24 +54,25 @@
               <p>You ask your AI to tidy up a recording. Three stretches of silence break up the conversation.</p>
             </div>
             <div class="beat" data-beat="hunt">
-              <h2>Where’s that setting?</h2>
-              <p>Without a shortcut, your AI tries one menu after another. The recording hasn’t changed.</p>
+              <h2>Same request, two routes.</h2>
+              <p>One agent searches the menus. The other spots the yellow Actions shortcut.</p>
             </div>
             <div class="beat" data-beat="drop">
-              <h2>Your app shows the way.</h2>
-              <p>Parachute gives your app a list of shortcuts. The AI opens it and spots “Preview without pauses.”</p>
+              <h2>The agent presses <kbd>⇧⌘K</kbd>.</h2>
+              <p>Your app shows the available actions and how to use them.</p>
             </div>
             <div class="beat" data-beat="type">
-              <h2>The AI does the typing.</h2>
-              <p>It uses the shortcut to skip every pause that lasts at least 0.75 seconds. You just watch.</p>
+              <h2>The agent types <code>skip(750)</code>.</h2>
+              <p>The preview skips pauses of 750 milliseconds or longer.</p>
             </div>
             <div class="beat" data-beat="done">
               <h2>Three pauses gone.</h2>
-              <p>One command shortened the preview from 20 seconds to 15.6. The original stays untouched.</p>
+              <p>The preview lasts 15.6 seconds. The original stays untouched.</p>
             </div>
           </div>
 
           <div class="scene" aria-hidden="true">
+            <div class="side-label">With Parachute</div>
             <svg class="chute" viewBox="0 0 360 330">
               <g class="lines"><path d="M20 170L90 330M73 170L110 330M127 170L145 330M180 170V330M233 170L215 330M287 170L250 330M340 170L270 330" /></g>
               <path class="c1" d="M20 170A160 150 0 0 1 74 58Q62 112 73 170Q46 140 20 170Z" />
@@ -82,7 +83,7 @@
             </svg>
 
             <div class="window">
-              <div class="titlebar"><i></i><i></i><i></i><b>Interview.wav</b></div>
+              <div class="titlebar"><i></i><i></i><i></i><b>Interview.wav</b><span class="shortcut">Actions <kbd>⇧⌘K</kbd></span></div>
               <div class="menubar"><span data-x="file">File</span><span data-x="edit">Edit</span><span data-x="effects">Effects</span><span data-x="view">View</span><span data-x="help">Help</span></div>
               <div class="film">
                 <div class="meter"><span>Original</span><strong class="length">20.0 s</strong></div>
@@ -98,11 +99,11 @@
               <div class="pop menu" data-pop="edit"><span>Undo</span><span>Copy</span><span>Paste</span></div>
               <div class="pop menu" data-pop="effects"><span>Bass</span><span>Echo</span><span>Reverb</span></div>
               <div class="pop menu" data-pop="help"><span>Search help</span><span>Contact us</span></div>
-              <div class="receipt"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>3 pauses skipped</b>4.4 seconds shorter</span></div>
+              <div class="receipt"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>3 pauses skipped</b><code>skip(750)</code></span></div>
             </div>
 
             <div class="list">
-              <b>Actions <small>⇧ ⌘ K</small></b>
+              <b>Actions</b>
               <span class="row first">Preview without pauses</span>
               <span class="row">Measure silence</span>
               <div class="entry"><b>AI</b><span></span></div>
@@ -110,7 +111,7 @@
             <div class="ask"><span class="who">You</span><span class="words"></span></div>
             <div class="agent">
               <svg viewBox="0 0 40 46"><path d="M5 3.5 35 25.5 21.5 27.5 15 41Z" /></svg>
-              <span class="tag">AI</span><span class="think"></span>
+              <span class="tag">AI</span>
             </div>
             <div class="clicks"><b>0</b> clicks</div>
           </div>
@@ -142,6 +143,53 @@
         <p class="aside">These are examples. You choose what goes on your app’s list.</p>
       </section>
 
+      <section class="guide" id="developers" aria-labelledby="guide-title">
+        <div class="guide-inner">
+          <h2 id="guide-title">Add it to your app.</h2>
+          <p>Once you’ve <a href="https://github.com/kkumar30/parachute#install-for-a-bundled-app">installed the SDK</a>, connect a feature your app already has.</p>
+          <div class="step">
+            <div><h3><span>1</span> Register the action</h3>
+              <p>Give the feature a short name. Here, <code>skip(750)</code> asks your editor to preview the clip without pauses of 750 milliseconds or longer.</p>
+              <p>Use your own selection key and preview function in place of the two <code>editor</code> calls. Return a short message from the preview function.</p>
+            </div>
+            <pre tabindex="0" aria-label="Register skip"><code><em>import</em> { createCommands, mountCommands }
+  <em>from</em> <b>"@parachute/sdk"</b>
+
+<em>const</em> actions = createCommands({
+  target: () =&gt; editor.selectionKey()
+})
+
+actions.registerAction({
+  name: <b>"skip"</b>,
+  title: <b>"Preview without pauses"</b>,
+  kind: <b>"preview"</b>,
+  input: {
+    ms: { type: <b>"integer"</b>, minimum: 100,
+          maximum: 5000, unit: <b>"ms"</b> }
+  },
+  run: ({ ms }) =&gt; editor.previewSkip(ms)
+})</code></pre>
+          </div>
+          <div class="step">
+            <div><h3><span>2</span> Show the shortcut</h3>
+              <p>Add an empty <code>&lt;div id="actions"&gt;&lt;/div&gt;</code> in your toolbar. Mount once to show the shortcut and handle the keystrokes.</p>
+              <p>When the selection changes, update its key, call <code>actions.invalidate()</code> and then <code>surface.refresh()</code>.</p>
+            </div>
+            <div>
+              <pre tabindex="0" aria-label="Mount the Actions shortcut"><code><em>const</em> surface = mountCommands({
+  root: document.querySelector(<b>"#actions"</b>),
+  commands: actions
+})</code></pre>
+              <div class="sample">
+                <p>Try the shortcut below with <code>skip(750)</code> and press Return.</p>
+                <div id="actions"></div>
+              </div>
+            </div>
+          </div>
+          <p class="starter-links"><a href="https://github.com/kkumar30/parachute/tree/main/examples/quickstart">Browser starter</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/react">React</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/commands">Electron</a></p>
+        </div>
+      </section>
+
       <section class="get" id="get">
         <svg class="get-chute" viewBox="0 0 360 330" aria-hidden="true">
           <path class="gl" d="M20 170L170 306M73 170L174 306M127 170L178 306M180 170V306M233 170L182 306M287 170L186 306M340 170L190 306" />
@@ -160,8 +208,7 @@
     </main>
 
     <footer>
-      <p>This animation uses a scripted AI and a real Parachute command on a sample recording. We tried Skydive in a Mac prototype. HeyClicky is untested. Parachute is independent of both products.</p>
-      <p><a href="https://github.com/kkumar30/parachute">Parachute on GitHub</a> · <a href="#start">Back to top</a></p>
+      <p><a href="https://github.com/kkumar30/parachute">Parachute on GitHub</a> · <a href="#developers">Developer guide</a> · <a href="#start">Back to top</a></p>
     </footer>
 
     <svg width="0" height="0" class="defs" aria-hidden="true">

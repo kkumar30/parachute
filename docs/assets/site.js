@@ -19,12 +19,13 @@
 
   // The illustrated agent is scripted. Its command goes through the release SDK.
   const commands = Parachute.createCommands({ target: () => "interview-1" });
-  let preview, session, submitted, command;
+  let preview, session, submitted;
+  const command = "skip(750)";
   commands.registerAction({
     name: "skip", title: "Preview without pauses", kind: "preview",
-    input: { minimum_ms: { type: "integer", minimum: 100, maximum: 5000, unit: "ms" } },
-    run({minimum_ms}) {
-      const cuts = clips.filter(c => c.kind === "pause" && c.seconds * 1000 >= minimum_ms);
+    input: { ms: { type: "integer", minimum: 100, maximum: 5000, unit: "ms" } },
+    run({ms}) {
+      const cuts = clips.filter(c => c.kind === "pause" && c.seconds * 1000 >= ms);
       const removed = cuts.reduce((n, c) => n + c.seconds, 0);
       preview = {cuts, removed};
       return cuts.length + " pauses skipped";
@@ -39,9 +40,12 @@
   });
   function prepare() {
     session = commands.open();
-    const alias = session.signatures[0].split(" · ")[1].split("(")[0];
-    $$(".list .row").forEach((row,i) => { row.textContent = session.signatures[i].split(" · ")[0]; });
-    command = alias + "(750)";
+    $$(".list .row").forEach((row,i) => {
+      const [title, usage] = session.signatures[i].split(" · ");
+      const code = document.createElement("code");
+      code.textContent = usage;
+      row.replaceChildren(title, code);
+    });
     submitted = false;
     preview = null;
   }
@@ -61,16 +65,29 @@
     return { el, kind, seconds };
   });
 
-  // Where the AI goes while it hunts: a spot, what opens there, and what it thinks.
+  // Keep a separate, unedited copy of the original waveform on the left.
+  const left = scene.cloneNode(true);
+  left.classList.add("without");
+  left.querySelector(".side-label").textContent = "Without Parachute";
+  left.querySelectorAll(".chute,.list,.ask,.shortcut,.receipt").forEach(el => el.remove());
+  left.querySelectorAll(".track span").forEach((el,i) => el.style.width = clips[i].seconds * 5 + "%");
+  scene.after(left);
+  scene.querySelectorAll(".menu,.clicks,.crop").forEach(el => el.remove());
+  const cursor = left.querySelector(".agent");
+  const clicks = left.querySelector(".clicks");
+  const shortcut = $(".shortcut");
+  const mac = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform);
+  const chord = mac ? "⇧⌘K" : "Ctrl+Shift+K";
+  $$("kbd").forEach(el => el.textContent = chord);
   const hunt = [
-    { x: 40, y: 58, on: ".menubar span:nth-child(1)", pop: "file", think: "Not here" },
-    { x: 114, y: 58, on: ".menubar span:nth-child(2)", pop: "edit", think: "Nope" },
-    { x: 188, y: 58, on: ".menubar span:nth-child(3)", pop: "effects", think: "Maybe? No" },
-    { x: 170, y: 350, on: ".tools span:nth-child(2)", pop: "crop", think: "Oops" },
-    { x: 280, y: 350, on: ".tools span:nth-child(3)", think: "Hmm" },
-    { x: 336, y: 58, on: ".menubar span:nth-child(5)", pop: "help", think: "Still looking" },
-  ].map((s) => ({ ...s, el: $(s.on), panel: s.pop && (s.pop === "crop" ? $(".crop") : $(`[data-pop="${s.pop}"]`)) }));
-  hunt.forEach((s) => { if (s.panel?.classList.contains("menu")) s.panel.style.left = `${Math.min(s.x - 26, 296)}px`; });
+    { x: 40, y: 58, on: ".menubar span:nth-child(1)", pop: "file" },
+    { x: 114, y: 58, on: ".menubar span:nth-child(2)", pop: "edit" },
+    { x: 188, y: 58, on: ".menubar span:nth-child(3)", pop: "effects" },
+    { x: 170, y: 350, on: ".tools span:nth-child(2)", pop: "crop" },
+    { x: 280, y: 350, on: ".tools span:nth-child(3)" },
+    { x: 336, y: 58, on: ".menubar span:nth-child(5)", pop: "help" },
+  ].map((s) => ({ ...s, el: left.querySelector(s.on), panel: s.pop && (s.pop === "crop" ? left.querySelector(".crop") : left.querySelector(`[data-pop="${s.pop}"]`)) }));
+  hunt.forEach((s) => { if (s.panel?.classList.contains("menu")) s.panel.style.left = `${Math.min(s.x - 26, 212)}px`; });
 
   // Clouds: across (0-1), size, speed, and the moment each one is mid-screen.
   const clouds = [[0.06, 240, 1.2, 0.02], [0.87, 330, 2, 0.015], [0.51, 180, 1.2, -0.065], [0.4, 200, 1.6, 0.2], [0.86, 280, 2.4, 0.3], [0.1, 340, 2.6, 0.42], [0.55, 240, 1.8, 0.52], [0.9, 220, 2.2, 0.64], [0.3, 300, 2.1, 0.74], [0.02, 260, 1.3, 0.92], [0.8, 340, 1.5, 1]].map(([x, w, speed, at]) => {
@@ -90,20 +107,30 @@
     $(".steps").append(dot);
     return dot;
   });
-  let W, H, distance, hero, normal, small;
+  let W, H, distance, hero, normal, small, pair;
   function measure() {
     W = root.clientWidth; H = $(".stage").clientHeight;
     distance = Math.max(1, story.offsetHeight - H);
     small = matchMedia("(max-width:800px) and (orientation:portrait)").matches;
     const center = W * (small ? .5 : .732);
     function fit(first) {
-      const top = small ? Math.max(...(first ? [beats[0]] : beats.slice(1)).map(b => b.offsetTop + b.offsetHeight)) + 12 : 58;
+      const top = small ? Math.max(...(first ? [beats[0]] : beats.slice(1,2)).map(b => b.offsetTop + b.offsetHeight)) + 12 : 58;
       const bottom = H - (small || H < 600 ? 60 : 78);
       const above = first ? 306 : 110;
       const scale = Math.max(.1, Math.min((bottom - top) / (462 + above), (small ? W - 40 : W * .44) / 460, 1.65));
       return {scale, x:center - scale * 230, y:(top + bottom + (above - 450) * scale) / 2};
     }
     hero = fit(true); normal = fit(false);
+    const compact = W < 680 && small;
+    const captionBottom = Math.max(...beats.slice(2).map(b=>b.offsetTop+b.offsetHeight));
+    const bottom = H - (small || H < 600 ? 60 : 84);
+    const top = captionBottom + (compact ? 54 : 50);
+    const height = compact ? 636 : 448;
+    const scale = Math.min(1.38,(W-(compact ? 34:90))/960, Math.max(.12,(bottom-top)/height));
+    const gap = Math.min(W*.055,74);
+    pair = {scale, y:top + Math.max(0,bottom-top-height*scale)*.4,
+      left:W/2-gap/2-460*scale, right:W/2+gap/2};
+    story.style.setProperty("--zoom",scale);
   }
   const place = (el, x, y, rest = "") => { el.style.transform = `translate(${x}px, ${y}px) ${rest}`; };
   const show = (el, o) => { el.style.opacity = o; };
@@ -121,56 +148,55 @@
       show(el, .65 + .35 * fade);
       place(el, 0, (1 - fade) * 15);
     });
-    const storm = ease(part(p,.24,.28)) * (1 - ease(part(p,.49,.53)));
-    show($(".storm"), storm);
-    story.classList.toggle("dark", active === 2);
+    const split = ease(part(p,.235,.28));
+    story.classList.toggle("paired",active>=2);
+    show($(".storm"),split);
     for (const c of clouds) {
       place(c.el, c.x * W + Math.sin(t * 0.24 + c.w) * 45, (0.4 + (c.at - p) * c.speed * 2) * H);
-      show(c.el, mix(0.8, 0.15, storm));
+      show(c.el, mix(0.8, 0.12, split));
     }
 
     // Keep the canopy inside the illustration even at short mobile heights.
     const away = ease(part(p, .12, .17));
-    const scale = mix(hero.scale, normal.scale, away);
+    const scale = mix(mix(hero.scale, normal.scale, away),pair.scale,split);
     const dx = (1-away) * Math.sin(t*.72) * 8;
-    place(scene,mix(hero.x,normal.x,away)+dx,mix(hero.y,normal.y,away)+(1-away)*breeze*5,`scale(${scale})`);
-    const drop = ease(part(p,.51,.61)), leave = ease(part(p,.645,.69));
-    if (p < .4) {
-      place(chute,0,-322 - away*60,`rotate(${breeze*2.5}deg)`);
-      show(chute,1-away);
-    } else {
-      place(chute,0, mix(-118,-14,drop) - 70*leave, `scale(.81) rotate(${breeze*2}deg)`);
-      show(chute,part(p,.51,.535)*(1-leave));
-    }
-    const dismiss = ease(part(p,.832,.86));
-    place(list,0,mix(-104,0,drop)+dismiss*18);
-    show(list,part(p,.51,.535)*(1-dismiss));
+    place(scene,mix(mix(hero.x,normal.x,away)+dx,pair.right,split),mix(mix(hero.y,normal.y,away)+(1-away)*breeze*5,pair.y,split),`scale(${scale})`);
+    place(left,pair.left-40*(1-split),pair.y,`scale(${pair.scale})`);
+    show(left,split);
+    place(chute,0,-322 - away*60,`rotate(${breeze*2.5}deg)`);
+    show(chute,1-away);
+    const drop = ease(part(p,.535,.593)), dismiss = ease(part(p,.832,.86));
+    place(list,0,24*(1-drop)+dismiss*18);
+    show(list, drop*(1-dismiss));
     show($(".ask"), part(p,.164,.18)*(1-part(p,.24,.26)));
     setText($(".words"),ASK.slice(0,Math.round(part(p,.17,.206)*ASK.length)));
-    const q = part(p,.26,.48)*hunt.length, i = Math.min(hunt.length-1,Math.floor(q)), f = q-i;
+    // Left: ordinary menus. Right: a visible shortcut, then a typed command.
+    const q = part(p,.28,.81)*hunt.length, i = Math.min(hunt.length-1,Math.floor(q)), f = q-i;
     const from = i ? hunt[i-1] : {x:360,y:290}, at = hunt[i];
-    let x = mix(from.x,at.x,ease(clamp(f/.42))), y = mix(from.y,at.y,ease(clamp(f/.42)));
-    const hunting = active === 2;
+    const compact = small && W < 680;
+    const spot = item => compact && item.y===350 ? 489 : item.y;
+    const x = mix(from.x,at.x,ease(clamp(f/.42)));
+    const y = mix(spot(from),spot(at),ease(clamp(f/.42)));
     hunt.forEach((s,n) => {
-      const open = hunting && n === i && f > .46;
+      const open = n === i && f > .46;
       s.el.classList.toggle("on",open);
       if (s.panel) show(s.panel,open ? 1 : 0);
     });
-    const clicks = i + (f>.46 ? 1 : 0);
-    setText($(".clicks b"), String(clicks));
-    setText($(".clicks").lastChild, clicks===1 ? " click" : " clicks");
-    show($(".clicks"), hunting && clicks ? 1 : 0);
-    if (p >= .51) {
-      const go = ease(part(p,.51,.625));
-      x = mix(at.x,318,go); y = mix(at.y,293,go);
-    }
-    setText($(".think"), hunting && f>.6 ? at.think : p>.63 && p<.68 ? "Found it!" : "");
+    place(cursor,x,compact && y < 80 ? y+47 : y);
+    cursor.classList.toggle("flip", x>223);
+    cursor.firstElementChild.style.transform = `scale(${f>.42 && f<.54 ? .78 : 1})`;
+    show(cursor,part(p,.26,.3));
+    const count = i + (f>.46 ? 1 : 0);
+    setText(clicks.querySelector("b"),String(count));
+    setText(clicks.lastChild,count===1 ? " click" : count===6 && !compact ? " clicks · still looking" : " clicks");
+    show(clicks, count ? 1 : 0);
+    const look = ease(part(p,.32,.455));
+    place(agent,mix(78,310,look),mix(232,compact ? 51 : 26,look));
+    show(agent,part(p,.28,.315)*(1-part(p,.51,.55)));
+    agent.classList.add("flip");
+    shortcut.classList.toggle("spotted",p>.4 && p<.565);
+    shortcut.classList.toggle("pressed",p>.51 && p<.56);
     $(".row.first").classList.toggle("on",p>.626);
-    place(agent,x,y);
-    agent.firstElementChild.style.transform = `scale(${hunting && f>.42 && f<.54 ? .78 : 1})`;
-    agent.classList.toggle("flip", x>223);
-    agent.classList.toggle("offer",active === 3);
-    show(agent, part(p,.26,.273)*(1-part(p,.677,.69)));
     setText($(".entry span"),command.slice(0,Math.round(part(p,.70,.80)*command.length)));
     if (p>=.832 && !submitted) {
       submitted = true;
@@ -190,12 +216,13 @@
     });
     setText($(".length"),total.toFixed(1)+" s");
     setText($(".meter span"),cut ? "Preview" : "Original");
+    place(left.querySelector(".playhead"), (still.matches ? .51 : (t%6)/6)*400, 0);
     place($(".playhead"), (still.matches ? .51 : (t%6)/6)*total*20, 0);
     const receipt = pop(part(p,.89,.925));
     show($(".receipt"),clamp(receipt));
     place($(".receipt"),0,(1-receipt)*40);
-    $(".tools").style.visibility = p>.515 ? "hidden" : "visible";
-    $(".legend").style.visibility = p>.515 && p<.86 ? "hidden" : "visible";
+    $(".tools").style.visibility = p>.535 ? "hidden" : "visible";
+    $(".legend").style.visibility = p>.535 && p<.86 ? "hidden" : "visible";
     setText($(".watch b"),still.matches ? active===5 ? "Restart" : "Next" : playing ? "Pause" : p>.97 ? "Replay" : p>.02 ? "Play" : "Play demo");
     setText($(".watch span"),playing ? "Ⅱ" : "▶");
   }
@@ -206,7 +233,7 @@
   let playing = false, started, visible = false, frameID, shown = -1, before = 0;
   const progress = () => clamp(-story.getBoundingClientRect().top / distance);
   const seek = p => window.scrollTo(0, Math.round(p*distance));
-  const duration = 18500;
+  const duration = 19500;
   function play(now) {
     autoplayPending = false;
     const position = progress();
@@ -305,4 +332,22 @@
   };
   addEventListener("scroll", land, { passive: true });
   land();
+})();
+
+// The developer guide is an independent, live SDK example. Its keyboard
+// shortcut also works while watching the film. No real recording is needed.
+(() => {
+  const actions = Parachute.createCommands({target: () => "sample:1"});
+  actions.registerAction({
+    name: "skip", title: "Preview without pauses", kind: "preview",
+    input: {ms: {type: "integer", minimum: 100, maximum: 5000, unit: "ms"}},
+    run({ms}) {
+      const cuts = [800,1400,2200].filter(gap => gap >= ms);
+      const length = 20000 - cuts.reduce((total,gap) => total + gap,0);
+      return `Preview · ${(length/1000).toFixed(1)} s · ${cuts.length} ${cuts.length === 1 ? "pause" : "pauses"} skipped · Original unchanged`;
+    }
+  });
+  const root = document.querySelector("#actions");
+  Parachute.mountCommands({root, commands: actions});
+  root.addEventListener("focusin", () => root.scrollIntoView({block:"center"}));
 })();

@@ -3,7 +3,8 @@
   const commands = Parachute.createCommands({ target: () => "interview:1" });
 
   commands.registerAction({
-    name: "gaps",
+    // The name is the command: this one is typed as skip(750).
+    name: "skip",
     title: "Preview silence removal",
     kind: "preview",
     input: {
