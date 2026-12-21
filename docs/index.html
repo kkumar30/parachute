@@ -44,6 +44,21 @@
             <div class="beat" data-beat="hero">
               <h1>Give AI <span>screen agents</span> a shortcut.</h1>
               <p>Add a visible Actions shortcut to your app. A screen agent can read it, press the keys and run a command.</p>
+              <div class="agent-setup">
+                <button type="button" class="copy-prompt" data-cta="copy_prompt_hero" hidden>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                    <g><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></g>
+                    <path class="check" d="m4 12 5 5L20 6"/>
+                  </svg>
+                  <span>Copy prompt for your coding agent</span>
+                </button>
+                <span role="status" class="copy-status"></span>
+                <div class="manual-copy">
+                  <label>Copy this into your coding agent
+                    <textarea readonly rows="4" spellcheck="false">Follow https://kkumar30.github.io/parachute/agents.md to add Parachute to this app and test one useful action.</textarea>
+                  </label>
+                </div>
+              </div>
               <p class="made-for">
                 <span>For screen agents like</span>
                 <span class="helper"><img src="assets/logos/skydive.png" alt="" width="40" height="40" />Skydive</span>
@@ -146,14 +161,19 @@
 
       <section class="guide" id="developers" data-section="developer_guide" aria-labelledby="guide-title">
         <div class="guide-inner">
-          <h2 id="guide-title">Add it to your app.</h2>
-          <p>Once you’ve <a href="https://github.com/kkumar30/parachute#install-for-a-bundled-app" data-cta="install_sdk">installed the SDK</a>, connect a feature your app already has.</p>
+          <div class="guide-intro">
+            <div>
+              <h2 id="guide-title">Add it to your app.</h2>
+              <p>Use the prompt or <a href="https://github.com/kkumar30/parachute#install-for-a-bundled-app" data-cta="install_sdk">install the SDK</a> and follow these two steps.</p>
+            </div>
+          </div>
           <div class="step">
             <div><h3><span>1</span> Register the action</h3>
               <p>Give the feature a short name. Here, <code>skip(750)</code> asks your editor to preview the clip without pauses of 750 milliseconds or longer.</p>
               <p>Use your own selection key and preview function in place of the two <code>editor</code> calls. Return a short message from the preview function.</p>
             </div>
-            <pre tabindex="0" aria-label="Register skip"><code><em>import</em> { createCommands, mountCommands }
+            <div class="snippet" data-copy="register">
+              <pre tabindex="0" aria-label="Register skip"><code><em>import</em> { createCommands, mountCommands }
   <em>from</em> <b>"@parachute/sdk"</b>
 
 <em>const</em> actions = createCommands({
@@ -170,6 +190,7 @@ actions.registerAction({
   },
   run: ({ ms }) =&gt; editor.previewSkip(ms)
 })</code></pre>
+            </div>
           </div>
           <div class="step">
             <div><h3><span>2</span> Show the shortcut</h3>
@@ -177,11 +198,13 @@ actions.registerAction({
               <p>When the selection changes, update its key, call <code>actions.invalidate()</code> and then <code>surface.refresh()</code>.</p>
             </div>
             <div>
-              <pre tabindex="0" aria-label="Mount the Actions shortcut"><code><em>const</em> surface = mountCommands({
+              <div class="snippet" data-copy="mount">
+                <pre tabindex="0" aria-label="Mount the Actions shortcut"><code><em>const</em> surface = mountCommands({
   root: document.querySelector(<b>"#actions"</b>),
   commands: actions
 })</code></pre>
-              <div class="sample">
+              </div>
+              <div class="sample" data-copy="command">
                 <p>Try the shortcut below with <code>skip(750)</code> and press Return.</p>
                 <div id="actions"></div>
               </div>
@@ -202,8 +225,8 @@ actions.registerAction({
           <rect class="gb" x="150" y="300" width="60" height="28" rx="8" />
         </svg>
         <h2>Give your app a parachute.</h2>
-        <p>Building a website or an Electron app? Pick one task your users ask for. Give your coding assistant the GitHub link and ask it to add that task with Parachute.</p>
-        <a class="pill" href="https://github.com/kkumar30/parachute" data-cta="github_bottom">Get Parachute on GitHub</a>
+        <p>Open your web or Electron project in your coding agent, then paste the instructions.</p>
+        <a class="github-link" href="https://github.com/kkumar30/parachute" data-cta="github_bottom">Get Parachute on GitHub</a>
         <div class="hill" aria-hidden="true"></div>
       </section>
     </main>

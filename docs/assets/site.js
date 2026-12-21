@@ -1,3 +1,80 @@
+// The clipboard and the manual fallback use the same plain text.
+(() => {
+  const hero = document.querySelector(".agent-setup");
+  const icon = hero.querySelector("svg");
+
+  function onCopy(button, text, status, fallback) {
+    const label = button.querySelector("span");
+    const initial = label?.textContent;
+    let reset;
+    button.addEventListener("click", async () => {
+      clearTimeout(reset);
+      button.classList.remove("copied");
+      status.textContent = "";
+      status.classList.remove("show-selection");
+      if (label) label.textContent = initial;
+      try {
+        await navigator.clipboard.writeText(text());
+      } catch {
+        fallback();
+        return;
+      }
+      button.classList.add("copied");
+      if (label) label.textContent = "Copied! Paste into your agent.";
+      status.textContent = label?.textContent ?? "Code copied";
+      reset = setTimeout(() => {
+        button.classList.remove("copied");
+        if (label) label.textContent = initial;
+        status.textContent = "";
+      }, 3000);
+    });
+  }
+
+  const guide = hero.cloneNode(true);
+  guide.querySelector("button").dataset.cta = "copy_prompt_guide";
+  document.querySelector(".guide-intro").append(guide);
+  const footer = hero.cloneNode(true);
+  footer.querySelector("button").dataset.cta = "copy_prompt_bottom";
+  document.querySelector(".github-link").before(footer);
+
+  for (const setup of [hero, guide, footer]) {
+    const button = setup.querySelector("button");
+    const status = setup.querySelector(".copy-status");
+    const fallback = setup.querySelector(".manual-copy");
+    const prompt = setup.querySelector("textarea");
+    fallback.hidden = true;
+    button.hidden = false;
+    onCopy(button, () => prompt.value, status, () => {
+      button.hidden = true;
+      fallback.hidden = false;
+      status.textContent = "Copy blocked. Copy the selected prompt manually.";
+      prompt.focus({preventScroll: true});
+      prompt.select();
+    });
+  }
+
+  for (const panel of document.querySelectorAll("[data-copy]")) {
+    const code = panel.querySelector("code");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-code";
+    button.dataset.cta = "copy_" + panel.dataset.copy;
+    const name = panel.querySelector("pre")?.getAttribute("aria-label") ?? code.textContent;
+    button.title = "Copy " + name;
+    button.setAttribute("aria-label", button.title);
+    button.append(icon.cloneNode(true));
+    const status = document.createElement("span");
+    status.setAttribute("role", "status");
+    status.className = "copy-status";
+    panel.append(button, status);
+    onCopy(button, () => code.textContent, status, () => {
+      window.getSelection().selectAllChildren(code);
+      status.textContent = "Code selected. Copy manually.";
+      status.classList.add("show-selection");
+    });
+  }
+})();
+
 // The page is one small film. Scrolling moves `p` from 0 to 1 and draw(p) paints that moment.
 (() => {
   const root = document.documentElement;
@@ -271,7 +348,8 @@
     if (!visible || document.hidden) return;
     if (autoplayPending) {
       autoplayPending = false;
-      if (!still.matches && progress() === 0) play(now);
+      // Give visitors a moment to read and use the prompt before the first cut.
+      if (!still.matches && progress() === 0) play(now + 3500);
     }
     if (playing) {
       const p = clamp((now-started)/duration);
@@ -289,6 +367,11 @@
     draw(still.matches ? stops[step(shown)] : shown, pausedAt ?? now);
     if (!still.matches && (pausedAt === null || shown !== next)) requestDraw();
   }
+  const setup = $(".agent-setup");
+  setup.addEventListener("focusin", stop);
+  setup.addEventListener("pointerenter", e => {
+    if (e.pointerType === "mouse" && (playing || autoplayPending)) stop();
+  });
   watchButton.addEventListener("click", () => {
     if (still.matches) return seek(stops[(step(progress())+1)%stops.length]);
     if (playing) return stop();
@@ -306,6 +389,7 @@
   });
   const resize = () => { measure(); requestDraw(); };
   root.classList.add("js");
+  new ResizeObserver(resize).observe(beats[0]);
   measure();
   document.fonts.ready.then(resize);
   addEventListener("resize",resize);

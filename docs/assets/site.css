@@ -301,3 +301,63 @@ html:not(.js) :is(.scene, .sky, .cue) { display: none; }
   .paired .entry b { font-size: 29px; }
   .paired .receipt b { font-size: 33px; }
 }
+
+/* One prompt for a coding agent. The same button closes the walkthrough. */
+.agent-setup { margin-top: clamp(16px, 3svh, 32px); }
+.copy-prompt {
+  border: 0; color: white; background: var(--ink); cursor: pointer;
+  padding: 0 1.3em; min-height: 3.1em; width: min(21em, 100%);
+  border-radius: 99px; font: 700 clamp(16px, 1.3vw, 19px)/1.2 Figtree, sans-serif;
+  transition: background-color .16s, transform .16s;
+}
+.copy-prompt:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: .6em; }
+.copy-prompt svg { flex: none; width: 1.15em; height: 1.15em; }
+.copy-prompt:hover { background: #263e94; transform: translateY(-2px); }
+.copy-prompt:active { transform: translateY(1px); }
+.copy-prompt.copied { background: #086449; }
+.copy-prompt .check, .copy-code .check, .copied g { display: none; }
+.copied .check { display: inline; }
+.copy-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.manual-copy { width: min(100%, 28rem); font-size: 16px; font-weight: 700; }
+.manual-copy textarea {
+  display: block; margin-top: 6px; width: 100%; padding: 8px;
+  color: inherit; background: white; border: 2px solid; border-radius: 10px;
+  font: 500 16px/1.25 Figtree, sans-serif; resize: none;
+}
+.get .agent-setup { margin: 0; width: min(100%, 28rem); }
+.github-link { margin-top: 22px; color: inherit; font-weight: 700; font-size: 1rem; text-underline-offset: 4px; }
+.beat .made-for { margin-top: clamp(14px, 3svh, 32px); }
+@media (max-width: 800px) and (orientation: portrait) {
+  .agent-setup, .beat .made-for { margin: 14px auto 0; }
+  .manual-copy { margin-inline: auto; }
+  .copy-prompt { font-size: 15px; padding: 0 .6em; }
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  .agent-setup, .beat .made-for { margin-top: 10px; }
+  .copy-prompt { font-size: 14px; padding: 0 .5em; min-height: 40px; }
+}
+.guide-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.guide-intro .agent-setup { margin: 0; width: min(100%, clamp(336px, 27.3vw, 399px)); }
+.guide .copy-prompt:not(.copied) { background: var(--yellow); color: var(--ink); }
+.guide .manual-copy textarea { color: var(--ink); }
+.snippet { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; background: #0a163b; border-radius: 18px; }
+.snippet pre { padding-right: 4px; }
+.copy-code {
+  display: grid; place-items: center; cursor: pointer; margin: 10px 10px 0 0;
+  width: 42px; height: 42px; border-radius: 12px; border: 0;
+  color: inherit; background: #ffffff12; transition: background-color .16s;
+}
+.copy-code:hover { color: var(--yellow); background: #ffffff20; }
+.copy-code.copied { color: #80efd7; background: #80efd71c; }
+.sample { display: grid; grid-template-columns: 1fr auto; align-items: start; column-gap: 12px; }
+.sample #actions, .show-selection { grid-column: 1 / -1; }
+.sample .copy-code { grid-column: 2; grid-row: 1; margin: -6px -6px 6px 0; background: #e9eefc; }
+.sample .copy-code:hover { background: var(--yellow); color: var(--ink); }
+.sample .copy-code.copied { background: #cbfaed; color: #086449; }
+.copy-status.show-selection { position: static; width: auto; height: auto; clip-path: none; display: block; font-size: 1rem; padding: .5em 1em; }
+@media (max-width: 500px) {
+  .copy-prompt { padding-inline: .5em; font-size: min(15px, 4.4vw); }
+  .snippet { display: block; position: relative; }
+  .snippet .copy-code { position: absolute; top: 0; right: 0; margin: 6px; }
+  .guide .snippet pre { padding: 52px 14px 16px; }
+}

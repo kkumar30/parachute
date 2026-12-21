@@ -24,8 +24,8 @@
 
   function onClick(e) {
     if (e.type === "auxclick" && e.button !== 1) return;
-    const link = e.target.closest("a[data-cta]");
-    if (link) track("parachute_cta_click", { cta: link.dataset.cta });
+    const control = e.target.closest(e.type === "auxclick" ? "a[data-cta]" : "[data-cta]");
+    if (control) track("parachute_cta_click", { cta: control.dataset.cta });
   }
   document.addEventListener("click", onClick, true);
   document.addEventListener("auxclick", onClick, true);

@@ -67,3 +67,15 @@ test("pageviews and outbound clicks carry the site label without the query strin
   assert.equal(events[0][0], "parachute_cta_click");
   assert.equal(events[0][1].cta, "github_header");
 });
+
+test("copy buttons report only the CTA name and ignore middle clicks", () => {
+  const {sdk, events, document} = setup();
+  sdk.onload();
+  document.closest = selector => selector === "[data-cta]" ?
+    {dataset: {cta: "copy_prompt_guide"}, textContent: "private"} : null;
+  document.dispatchEvent(new Event("click"));
+  document.dispatchEvent(Object.assign(new Event("auxclick"), {button: 1}));
+  assert.equal(events.length, 1);
+  assert.equal(events[0][0], "parachute_cta_click");
+  assert.deepEqual(Object.entries(events[0][1]), [["cta", "copy_prompt_guide"]]);
+});
