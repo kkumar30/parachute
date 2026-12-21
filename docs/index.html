@@ -3,485 +3,170 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Parachute · Typed actions a screen agent can find</title>
-    <meta
-      name="description"
-      content="Parachute is a small TypeScript SDK that puts your app's typed actions behind one in-app shortcut. A computer-use agent presses it, reads the signatures, types one command and reads the receipt. No MCP server or plugin."
-    />
+    <title>Parachute — Give AI a shortcut</title>
+    <meta name="description" content="Give AI a list of shortcuts in your app. Watch one command trim three long pauses from a recording." />
     <link rel="canonical" href="https://kkumar30.github.io/parachute/" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1518" media="(prefers-color-scheme: dark)" />
-
+    <meta name="theme-color" content="#8ed1ff" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Parachute" />
     <meta property="og:url" content="https://kkumar30.github.io/parachute/" />
-    <meta property="og:title" content="Parachute · Typed actions a screen agent can find" />
-    <meta
-      property="og:description"
-      content="Put your app's typed actions behind one in-app shortcut. An agent reads the signatures, types one command and reads the receipt. No MCP server or plugin."
-    />
-    <meta property="og:image" content="https://kkumar30.github.io/parachute/social.png" />
-    <meta
-      property="og:image:alt"
-      content="Parachute: typed actions for screen agents, behind one in-app shortcut."
-    />
+    <meta property="og:title" content="Parachute — Give AI a shortcut" />
+    <meta property="og:description" content="See how AI can skip the search through menus and preview an edit in one command." />
+    <meta property="og:image" content="https://kkumar30.github.io/parachute/assets/share.png" />
+    <meta property="og:image:alt" content="A striped parachute carries an audio editor next to the words Give AI a shortcut." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Parachute · Typed actions a screen agent can find" />
-    <meta
-      name="twitter:description"
-      content="Put your app's typed actions behind one in-app shortcut. No MCP server or plugin."
-    />
-    <meta name="twitter:image" content="https://kkumar30.github.io/parachute/social.png" />
-    <meta
-      name="twitter:image:alt"
-      content="Parachute: typed actions for screen agents, behind one in-app shortcut."
-    />
-
     <link rel="stylesheet" href="assets/site.css" />
-    <script type="module" src="assets/demo.js"></script>
+    <link rel="stylesheet" href="assets/examples.css" />
+    <script defer src="parachute.global.js"></script>
+    <script defer src="assets/site.js"></script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <main>
+      <!-- The story. Each .beat is the words for one stretch of scrolling; .stage is the picture. -->
+      <section class="story" id="start">
+        <div class="stage">
+          <header class="top">
+            <a class="brand" href="#start">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark" /></svg>Parachute
+            </a>
+            <a class="pill small" href="#get">Get Parachute</a>
+          </header>
+          <div class="sky" aria-hidden="true"><div class="storm"></div><div class="clouds"></div></div>
 
-    <header class="masthead">
-      <a class="brand" href="./" aria-label="Parachute, home">
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-          <path
-            class="mark-canopy"
-            d="M3 15a13 13 0 0 1 26 0q-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0z"
-          />
-          <path class="mark-lines" d="M3 15l11.4 9.6M11.7 15l3.5 9.2M20.3 15l-3.5 9.2M29 15l-11.4 9.6" />
-          <rect class="mark-key" x="12.4" y="23.8" width="7.2" height="5.8" rx="1.7" />
-        </svg>
-        <span>Parachute</span>
-      </a>
-      <nav aria-label="Sections">
-        <a href="#demo">Demo</a>
-        <a href="#how">How it works</a>
-        <a href="#install">Install</a>
-        <a href="#limits">Limits</a>
-        <a class="nav-repo" href="https://github.com/kkumar30/parachute" rel="noopener">GitHub</a>
-      </nav>
-    </header>
-
-    <main id="main">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">@parachute/sdk · v0.2.0 · MIT</p>
-          <h1>Give a screen agent something to <em>type</em>.</h1>
-          <p class="lede">
-            Parachute puts your app's typed actions behind one in-app shortcut. A computer-use agent
-            presses it, reads the signatures, types a single command and reads the receipt your app
-            prints. No MCP server. No plugin. No agent setup.
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="#demo">Try it on this page</a>
-            <a class="button" href="https://github.com/kkumar30/parachute" rel="noopener">View the source</a>
-          </div>
-          <p class="chords">
-            <span class="chord chord-mac"><kbd aria-label="Shift Command K">⇧⌘K</kbd> on a Mac</span>
-            <span class="chord chord-other"><kbd>Ctrl+Shift+K</kbd> everywhere else</span>
-          </p>
-        </div>
-
-        <figure class="hero-art" aria-hidden="true">
-          <svg viewBox="0 0 360 380">
-            <g class="art-canopy">
-              <path class="gore g1" d="M20 170A160 150 0 0 1 74 58Q62 112 73 170Q46 140 20 170Z" />
-              <path class="gore g2" d="M74 58A160 150 0 0 1 148 22Q118 92 127 170Q100 140 73 170Q62 112 74 58Z" />
-              <path class="gore g3" d="M148 22A160 150 0 0 1 212 22Q242 92 233 170Q206 140 180 170Q154 140 127 170Q118 92 148 22Z" />
-              <path class="gore g2" d="M212 22A160 150 0 0 1 286 58Q298 112 287 170Q260 140 233 170Q242 92 212 22Z" />
-              <path class="gore g1" d="M286 58A160 150 0 0 1 340 170Q314 140 287 170Q298 112 286 58Z" />
-            </g>
-            <path
-              class="art-lines"
-              d="M20 170L158 318M73 170L166 318M127 170L174 318M180 170L180 318M233 170L186 318M287 170L194 318M340 170L202 318"
-            />
-            <rect class="art-key" x="132" y="316" width="96" height="50" rx="12" />
-            <text class="art-key-text" x="180" y="348" text-anchor="middle">⇧⌘K</text>
-          </svg>
-        </figure>
-      </section>
-
-      <section class="install-strip" aria-label="Install">
-        <span class="strip-label">Install</span>
-        <code id="install-hero" class="strip-code"
-          >npm install https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-sdk-0.2.0.tgz</code
-        >
-        <span class="copy">
-          <button type="button" class="copy-button" command="--copy" commandfor="install-hero">
-            Copy<span class="vh"> install command</span>
-          </button>
-          <span class="tip" role="status"></span>
-        </span>
-      </section>
-
-      <section id="demo" class="section demo">
-        <header class="section-head">
-          <p class="eyebrow">Live demo</p>
-          <h2>This page is the app. Open its actions.</h2>
-          <p>
-            The editor below is a real page running the published SDK: <code>createCommands</code>
-            keeps the registry and <code>mountCommands</code> draws the cue. The clip is twenty seconds
-            long with three silences in it, 800, 1400 and 2200 ms. Ask for a preview with a threshold
-            in milliseconds and watch what it would cut.
-            <a href="https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-demo.mp4">Watch the 15-second demo</a>.
-          </p>
-        </header>
-
-        <div class="demo-grid">
-          <div class="app" id="app">
-            <div class="app-bar">
-              <span class="app-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="app-title">Clip Editor</span>
-              <span class="app-meta" id="clip-meta">Interview · revision 1 · 20.00 s</span>
-            </div>
-
-            <div class="lanes">
-              <div class="lane">
-                <div class="lane-head">
-                  <span class="lane-name">Original</span>
-                  <span class="lane-fact" id="original-fact">20.00 s</span>
-                </div>
-                <div class="track" id="original-track">
-                  <div class="gap-labels" id="gap-labels" aria-hidden="true"></div>
-                  <svg id="original-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img"></svg>
-                  <span class="playhead" id="original-head" hidden></span>
-                </div>
-              </div>
-
-              <div class="lane">
-                <div class="lane-head">
-                  <span class="lane-name">Preview</span>
-                  <span class="lane-fact" id="preview-fact">None yet</span>
-                </div>
-                <div class="track" id="preview-track">
-                  <svg id="preview-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img"></svg>
-                  <span class="saved" id="saved" hidden></span>
-                  <span class="playhead" id="preview-head" hidden></span>
-                  <p class="track-empty" id="preview-empty">
-                    No preview yet. Open the actions and type one.
-                  </p>
-                </div>
-              </div>
-
-              <div class="ruler" id="ruler" aria-hidden="true"></div>
-            </div>
-
-            <dl class="readout">
-              <div>
-                <dt>Threshold</dt>
-                <dd id="r-threshold">—</dd>
-              </div>
-              <div>
-                <dt>Cuts</dt>
-                <dd id="r-cuts">—</dd>
-              </div>
-              <div>
-                <dt>Preview length</dt>
-                <dd id="r-duration">—</dd>
-              </div>
-              <div>
-                <dt>Original</dt>
-                <dd id="r-original">20.00 s</dd>
-              </div>
-            </dl>
-
-            <div class="app-tools">
-              <button type="button" class="tool" id="replay" disabled>Replay preview</button>
-              <button type="button" class="tool" id="clear" disabled>Clear preview</button>
-              <button type="button" class="tool" id="revision">New revision</button>
-            </div>
-
-            <footer class="app-status">
-              <div id="commands"></div>
-              <p class="sdk-missing" id="sdk-missing" hidden>
-                The SDK files at <code>./sdk/index.js</code> did not load, so there are no actions to
-                open. Nothing on this page is simulated in their place.
+          <div class="beats">
+            <div class="beat" data-beat="hero">
+              <h1>Give AI a shortcut.</h1>
+              <p>Parachute lets your app show AI what it can do. The AI can type one command and skip the hunt through menus.</p>
+              <p class="made-for">
+                <span>For AI that uses your screen, like</span>
+                <span class="helper"><img src="assets/logos/skydive.png" alt="" width="40" height="40" />Skydive</span>
+                <span class="helper"><img class="tile" src="assets/logos/heyclicky.svg" alt="" width="40" height="40" />HeyClicky</span>
               </p>
-            </footer>
+            </div>
+            <div class="beat" data-beat="ask">
+              <h2>“Cut the long pauses.”</h2>
+              <p>You ask your AI to tidy up a recording. Three stretches of silence break up the conversation.</p>
+            </div>
+            <div class="beat" data-beat="hunt">
+              <h2>Where’s that setting?</h2>
+              <p>Without a shortcut, your AI tries one menu after another. The recording hasn’t changed.</p>
+            </div>
+            <div class="beat" data-beat="drop">
+              <h2>Your app shows the way.</h2>
+              <p>Parachute gives your app a list of shortcuts. The AI opens it and spots “Preview without pauses.”</p>
+            </div>
+            <div class="beat" data-beat="type">
+              <h2>The AI does the typing.</h2>
+              <p>It uses the shortcut to skip every pause that lasts at least 0.75 seconds. You just watch.</p>
+            </div>
+            <div class="beat" data-beat="done">
+              <h2>Three pauses gone.</h2>
+              <p>One command shortened the preview from 20 seconds to 15.6. The original stays untouched.</p>
+            </div>
           </div>
 
-          <aside class="guide" aria-label="How to drive the demo">
-            <ol class="steps">
-              <li>
-                <h3>Open the actions</h3>
-                <p>
-                  Click anywhere on this page, then press
-                  <kbd class="chord-mac" aria-label="Shift Command K">⇧⌘K</kbd>
-                  <span class="chord-or">or</span>
-                  <kbd class="chord-other">Ctrl+Shift+K</kbd>. On a phone, or if your browser keeps
-                  that chord for itself, use the button. It sends the page the same key event and
-                  does nothing else.
-                </p>
-                <button type="button" class="button primary" id="open">Send the shortcut</button>
-              </li>
-              <li>
-                <h3>Type one command</h3>
-                <p id="examples-help">
-                  The aliases are random and change after every attempt, so the examples appear here
-                  once the actions are open.
-                </p>
-                <div class="examples" id="examples" hidden></div>
-                <p class="typed" id="typed" role="status"></p>
-              </li>
-              <li>
-                <h3>Read the receipt</h3>
-                <p>
-                  The app prints one line beside the cue. The same line is broken out here, with the
-                  check number that ties it to one command.
-                </p>
-                <div class="receipt" id="receipt">
-                  <p class="receipt-empty" id="receipt-empty">No command has been accepted yet.</p>
-                  <dl id="receipt-fields" hidden></dl>
-                  <p class="receipt-line" id="receipt-line" hidden></p>
-                </div>
-              </li>
-            </ol>
-          </aside>
-        </div>
+          <div class="scene" aria-hidden="true">
+            <svg class="chute" viewBox="0 0 360 330">
+              <g class="lines"><path d="M20 170L90 330M73 170L110 330M127 170L145 330M180 170V330M233 170L215 330M287 170L250 330M340 170L270 330" /></g>
+              <path class="c1" d="M20 170A160 150 0 0 1 74 58Q62 112 73 170Q46 140 20 170Z" />
+              <path class="c2" d="M74 58A160 150 0 0 1 148 22Q118 92 127 170Q100 140 73 170Q62 112 74 58Z" />
+              <path class="c3" d="M148 22A160 150 0 0 1 212 22Q242 92 233 170Q206 140 180 170Q154 140 127 170Q118 92 148 22Z" />
+              <path class="c2" d="M212 22A160 150 0 0 1 286 58Q298 112 287 170Q260 140 233 170Q242 92 212 22Z" />
+              <path class="c1" d="M286 58A160 150 0 0 1 340 170Q314 140 287 170Q298 112 286 58Z" />
+            </svg>
 
-        <p class="demo-note">
-          Preview only. Nothing on this page can save, export or change the clip: the original stays
-          20.00 s and its fingerprint is checked again after every command. <strong>New revision</strong>
-          changes the target, which ends the open session and issues fresh aliases, so a command
-          copied from before is refused.
-        </p>
+            <div class="window">
+              <div class="titlebar"><i></i><i></i><i></i><b>Interview.wav</b></div>
+              <div class="menubar"><span data-x="file">File</span><span data-x="edit">Edit</span><span data-x="effects">Effects</span><span data-x="view">View</span><span data-x="help">Help</span></div>
+              <div class="film">
+                <div class="meter"><span>Original</span><strong class="length">20.0 s</strong></div>
+                <div class="track"></div>
+                <div class="playhead"></div>
+                <div class="ruler"></div>
+                <span class="crop"></span>
+              </div>
+              <div class="legend"><i></i>Speech<i></i>Silence</div>
+              <div class="tools"><span>Split</span><span>Trim</span><span>Mix</span><span>Fade</span></div>
+
+              <div class="pop menu" data-pop="file"><span>New</span><span>Open</span><span>Print</span></div>
+              <div class="pop menu" data-pop="edit"><span>Undo</span><span>Copy</span><span>Paste</span></div>
+              <div class="pop menu" data-pop="effects"><span>Bass</span><span>Echo</span><span>Reverb</span></div>
+              <div class="pop menu" data-pop="help"><span>Search help</span><span>Contact us</span></div>
+              <div class="receipt"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>3 pauses skipped</b>4.4 seconds shorter</span></div>
+            </div>
+
+            <div class="list">
+              <b>Actions <small>⇧ ⌘ K</small></b>
+              <span class="row first">Preview without pauses</span>
+              <span class="row">Measure silence</span>
+              <div class="entry"><b>AI</b><span></span></div>
+            </div>
+            <div class="ask"><span class="who">You</span><span class="words"></span></div>
+            <div class="agent">
+              <svg viewBox="0 0 40 46"><path d="M5 3.5 35 25.5 21.5 27.5 15 41Z" /></svg>
+              <span class="tag">AI</span><span class="think"></span>
+            </div>
+            <div class="clicks"><b>0</b> clicks</div>
+          </div>
+          <nav class="cue" aria-label="Animated walkthrough">
+            <button class="watch" type="button"><span aria-hidden="true">▶</span> <b>Play demo</b></button>
+            <span class="steps"></span>
+            <span class="hint">or scroll ↓</span>
+          </nav>
+        </div>
       </section>
 
-      <section id="how" class="section how">
-        <header class="section-head">
-          <p class="eyebrow">How it works</p>
-          <h2>Three things on screen, in plain text.</h2>
-        </header>
-        <ol class="triptych">
-          <li>
-            <span class="num">1</span>
-            <h3>A cue</h3>
-            <p class="sample">Actions · ⇧⌘K</p>
-            <p>
-              One quiet line in your interface. An agent that works from the screen finds it the way
-              a person would. Nothing is installed on the agent's side.
-            </p>
-          </li>
-          <li>
-            <span class="num">2</span>
-            <h3>Signatures</h3>
-            <p class="sample">Preview silence removal · gaps-<i>xxxxxx</i>(minimum_ms) · integer 100–5000 ms</p>
-            <p>
-              The chord lists each action as one line: a title, an alias to type, and the integer
-              inputs with their ranges. Aliases are random, tied to the current selection, and used
-              once.
-            </p>
-          </li>
-          <li>
-            <span class="num">3</span>
-            <h3>A receipt</h3>
-            <p class="sample">Preview · Interview r1 · 1000 ms · 2 cuts · 16.40 s · original 20.00 s unchanged</p>
-            <p>
-              The agent types one command and presses Return. Your handler runs and returns one line,
-              which stays on screen so it can be read back and reported.
-            </p>
-          </li>
-        </ol>
+      <section class="ideas">
+        <h2>What could your app do in one command?</h2>
+        <div class="idea" data-idea="money">
+          <p class="said">“Show me everything I spent over $100.”</p>
+          <div class="mini"><div class="mini-bar">Budget app</div>
+            <ul class="spend"><li>Coffee<b>$6</b></li><li class="yes">Flight<b>$240</b></li><li>Lunch<b>$18</b></li><li class="yes">Shoes<b>$130</b></li><li>Books<b>$32</b></li></ul></div>
+        </div>
+        <div class="idea" data-idea="photos">
+          <p class="said">“Take me to my photos from 2019.”</p>
+          <div class="mini"><div class="mini-bar">Photo app</div>
+            <div class="reel"><div class="reel-in"><b>2024</b><i></i><i></i><i></i><b>2022</b><i></i><i></i><i></i><b>2019</b><i></i><i></i><i></i></div></div></div>
+        </div>
+        <div class="idea" data-idea="shop">
+          <p class="said">“How many orders came in this week?”</p>
+          <div class="mini"><div class="mini-bar">Shop app</div>
+            <div class="orders"><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p><b>48</b> orders</p></div></div>
+        </div>
+        <p class="aside">These are examples. You choose what goes on your app’s list.</p>
       </section>
 
-      <section class="section code">
-        <header class="section-head">
-          <p class="eyebrow">The code</p>
-          <h2>Register a preview</h2>
-          <p>
-            Paste this example into a browser module in a bundled app. It previews cuts from a fixed 20-second clip.
-          </p>
-        </header>
-        <div class="codeblock">
-          <div class="codeblock-bar">
-            <span>editor.js</span>
-            <span class="copy">
-              <button type="button" class="copy-button" command="--copy" commandfor="code-example">
-                Copy<span class="vh"> code example</span>
-              </button>
-              <span class="tip" role="status"></span>
-            </span>
-          </div>
-          <pre tabindex="0"><code id="code-example"><span class="k">import</span> { createCommands, mountCommands } <span class="k">from</span> <span class="s">"@parachute/sdk"</span>;
-
-<span class="k">const</span> root = document.createElement(<span class="s">"div"</span>);
-document.body.append(root);
-<span class="k">const</span> commands = createCommands({ target: () =&gt; <span class="s">"interview:1"</span> });
-
-commands.registerAction({
-  name: <span class="s">"gaps"</span>,
-  title: <span class="s">"Preview silence removal"</span>,
-  kind: <span class="s">"preview"</span>,
-  input: {
-    minimum_ms: { type: <span class="s">"integer"</span>, minimum: 100, maximum: 5000, unit: <span class="s">"ms"</span> },
-  },
-  run({ minimum_ms }) {
-    <span class="k">const</span> gaps = [800, 1400, 2200].filter((gap) =&gt; gap &gt;= minimum_ms);
-    <span class="k">const</span> removed = gaps.reduce((total, gap) =&gt; total + gap, 0);
-    <span class="k">const</span> duration = ((20_000 - removed) / 1000).toFixed(2);
-    <span class="k">const</span> cuts = gaps.length === 1 ? <span class="s">"cut"</span> : <span class="s">"cuts"</span>;
-    <span class="k">return</span> <span class="s">`Preview: ${duration} s · ${gaps.length} ${cuts} · Original unchanged`</span>;
-  },
-});
-
-<span class="k">const</span> surface = mountCommands({ root, commands, label: <span class="s">"Actions"</span> });
-window.addEventListener(<span class="s">"pagehide"</span>, (event) =&gt; {
-  <span class="k">if</span> (event.persisted) <span class="k">return</span>;
-  surface.dispose();
-  commands.dispose();
-  root.remove();
-});</code></pre>
-        </div>
-        <p class="after-code">
-          For a mutable selection, have <code>target()</code> return a fresh key whenever
-          the window, selection or revision changes, or <code>null</code> when nothing
-          is available. Keep a generation in the key so switching away and back still
-          changes it. After updating the key, call <code>commands.invalidate()</code>
-          and then <code>surface.refresh()</code>.
-        </p>
-      </section>
-
-      <section id="install" class="section install">
-        <header class="section-head">
-          <p class="eyebrow">Install</p>
-          <h2>Install the SDK or open the starter</h2>
-          <p>
-            Install the v0.2.0 tarball in a bundled browser app or Electron renderer.
-          </p>
-        </header>
-        <div class="codeblock">
-          <div class="codeblock-bar">
-            <span>Terminal</span>
-            <span class="copy">
-              <button type="button" class="copy-button" command="--copy" commandfor="install-full">
-                Copy<span class="vh"> install command</span>
-              </button>
-              <span class="tip" role="status"></span>
-            </span>
-          </div>
-          <pre tabindex="0"><code id="install-full">npm install https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-sdk-0.2.0.tgz</code></pre>
-        </div>
-        <p class="after-code">
-          Download the <a href="https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-quickstart.html">single-file starter</a>
-          and open it offline, or watch the
-          <a href="https://github.com/kkumar30/parachute/releases/download/v0.2.0/parachute-demo.mp4">15-second demo</a>.
-          The repository includes <a href="https://github.com/kkumar30/parachute/tree/v0.2.0/examples/react">React</a>
-          and <a href="https://github.com/kkumar30/parachute/tree/v0.2.0/examples/commands">Electron</a> starters.
-        </p>
-      </section>
-
-      <section id="limits" class="section limits">
-        <header class="section-head">
-          <p class="eyebrow">Limits and safety</p>
-          <h2>Small on purpose.</h2>
-          <p>
-            A typed line from an agent is a narrow channel. Parachute keeps it narrow and says where
-            its edges are.
-          </p>
-        </header>
-
-        <div class="limits-grid">
-          <div class="limits-col">
-            <h3>Previews, reads and navigation</h3>
-            <ul class="plain">
-              <li>
-                An action is a <code>preview</code>, a <code>read</code> or a <code>navigate</code>.
-                There is no kind that commits. Anything that saves stays behind your app's own
-                controls.
-              </li>
-              <li>
-                The SDK does not sandbox your handler. It runs the trusted code you register, so
-                keeping a handler free of writes is your job.
-              </li>
-              <li>
-                An alias is not a credential and a keyboard event authenticates nobody. Anyone who
-                can type into your window can run these actions, which is why they should be safe to
-                run.
-              </li>
-              <li>
-                A session takes one attempt. Every attempt, accepted or refused, uses up the aliases
-                on screen and new ones are issued.
-              </li>
-              <li>
-                When the target changes, the open session ends and a command still in flight is
-                cancelled.
-              </li>
-            </ul>
-          </div>
-
-          <div class="limits-col">
-            <h3>Hard limits</h3>
-            <table>
-              <caption class="vh">Limits enforced by the SDK</caption>
-              <tbody>
-                <tr><th scope="row">Actions per registry</th><td>16</td></tr>
-                <tr><th scope="row">Action name, the alias prefix</th><td>1–16 characters, <code>a–z</code> then <code>a–z 0–9</code></td></tr>
-                <tr><th scope="row">Action title</th><td>1–60 printable characters, one line, no <code>·</code></td></tr>
-                <tr><th scope="row">Inputs per action</th><td>Up to 4, integers only</td></tr>
-                <tr><th scope="row">Input bounds</th><td>Within ±1,000,000,000</td></tr>
-                <tr><th scope="row">Typed command</th><td>Up to 128 characters</td></tr>
-                <tr><th scope="row">Receipt</th><td>1–200 characters, one line</td></tr>
-                <tr><th scope="row">Cue label</th><td>Up to 48 characters</td></tr>
-                <tr><th scope="row">Surfaces per document</th><td>1</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="limits-col">
-            <h3>What it does not do</h3>
-            <ul class="plain">
-              <li>
-                The shortcut is a key listener in your own document. It works only while your window
-                has the keyboard, it is not an OS-level hotkey, and a browser may keep the chord for
-                itself.
-              </li>
-              <li>
-                No text, choices or files as inputs. If an action needs more than four integers, it
-                is the wrong shape for this channel.
-              </li>
-              <li>
-                No network, no dynamic code, no dependencies in the command modules. Every string
-                reaches the page as text, never as markup.
-              </li>
-              <li>
-                No claim about any particular agent. An agent has to be able to see your window and
-                send keys to it; how well one does that is not something this SDK measures or
-                promises.
-              </li>
-            </ul>
-          </div>
-        </div>
+      <section class="get" id="get">
+        <svg class="get-chute" viewBox="0 0 360 330" aria-hidden="true">
+          <path class="gl" d="M20 170L170 306M73 170L174 306M127 170L178 306M180 170V306M233 170L182 306M287 170L186 306M340 170L190 306" />
+          <path class="c1" d="M20 170A160 150 0 0 1 74 58Q62 112 73 170Q46 140 20 170Z" />
+          <path class="c2" d="M74 58A160 150 0 0 1 148 22Q118 92 127 170Q100 140 73 170Q62 112 74 58Z" />
+          <path class="c3" d="M148 22A160 150 0 0 1 212 22Q242 92 233 170Q206 140 180 170Q154 140 127 170Q118 92 148 22Z" />
+          <path class="c2" d="M212 22A160 150 0 0 1 286 58Q298 112 287 170Q260 140 233 170Q242 92 212 22Z" />
+          <path class="c1" d="M286 58A160 150 0 0 1 340 170Q314 140 287 170Q298 112 286 58Z" />
+          <rect class="gb" x="150" y="300" width="60" height="28" rx="8" />
+        </svg>
+        <h2>Give your app a parachute.</h2>
+        <p>Building a website or an Electron app? Pick one task your users ask for. Give your coding assistant the GitHub link and ask it to add that task with Parachute.</p>
+        <a class="pill" href="https://github.com/kkumar30/parachute">Get Parachute on GitHub</a>
+        <div class="hill" aria-hidden="true"></div>
       </section>
     </main>
 
-    <footer class="colophon">
-      <a class="brand" href="./" aria-label="Parachute, home">
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-          <path
-            class="mark-canopy"
-            d="M3 15a13 13 0 0 1 26 0q-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0z"
-          />
-          <path class="mark-lines" d="M3 15l11.4 9.6M11.7 15l3.5 9.2M20.3 15l-3.5 9.2M29 15l-11.4 9.6" />
-          <rect class="mark-key" x="12.4" y="23.8" width="7.2" height="5.8" rx="1.7" />
-        </svg>
-        <span>Parachute</span>
-      </a>
-      <p>
-        MIT licensed. This page is static: no trackers, no cookies, no requests to anywhere but its
-        own files.
-      </p>
-      <p>
-        <a href="https://github.com/kkumar30/parachute" rel="noopener">github.com/kkumar30/parachute</a>
-      </p>
+    <footer>
+      <p>This animation uses a scripted AI and a real Parachute command on a sample recording. We tried Skydive in a Mac prototype. HeyClicky is untested. Parachute is independent of both products.</p>
+      <p><a href="https://github.com/kkumar30/parachute">Parachute on GitHub</a> · <a href="#start">Back to top</a></p>
     </footer>
+
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <symbol id="mark" viewBox="0 0 32 32"><path fill="#ff5d5d" d="M3 15a13 13 0 0 1 26 0q-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0-2.2-2.6-4.3 0-2.2-2.6-4.4 0-2.1-2.6-4.3 0z" /><path fill="none" stroke="currentColor" stroke-width="1.4" d="M3 15l11.4 9.6M11.7 15l3.5 9.2M20.3 15l-3.5 9.2M29 15l-11.4 9.6" /><rect x="12.4" y="23.8" width="7.2" height="5.8" rx="1.7" fill="currentColor" /></symbol>
+      <symbol id="cloud" viewBox="0 0 220 90"><path d="M30 88a28 28 0 0 1 2-56 44 44 0 0 1 82-12 34 34 0 0 1 54 18 25 25 0 0 1 20 50Z" /></symbol>
+    </svg>
   </body>
 </html>
