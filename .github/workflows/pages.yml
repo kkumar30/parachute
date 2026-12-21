@@ -1,0 +1,50 @@
+name: Publish Parachute site
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configure public site analytics
+        env:
+          POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+        run: |
+          node <<'JS'
+          const fs = require('node:fs')
+          const { POSTHOG_PROJECT_TOKEN: token, POSTHOG_HOST: host } = process.env
+          if (!token || !host) {
+            console.log('::warning::PostHog configuration missing. Publishing without analytics.')
+            process.exit(0)
+          }
+          if (!/^phc_[a-zA-Z0-9_]+$/.test(token) || host !== 'https://us.i.posthog.com') {
+            throw new Error('Use a US project token and ingestion host matching the site CSP.')
+          }
+          const html = fs.readFileSync('docs/index.html', 'utf8')
+          const tag = 'src="assets/analytics.js"'
+          if (!html.includes(tag)) throw new Error('Missing analytics script')
+          fs.writeFileSync('docs/index.html', html.replace(tag, tag + ' data-token="' + token + '" data-host="' + host + '"'))
+          JS
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v5
+        id: publish

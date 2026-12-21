@@ -244,7 +244,11 @@
   let pausedAt = null;
   let playing = false, started, visible = false, frameID, shown = -1, before = 0;
   const progress = () => clamp(-story.getBoundingClientRect().top / distance);
-  const seek = p => window.scrollTo(0, Math.round(p*distance));
+  const seek = p => {
+    // Autoplay and chapter jumps move the window without a visitor scrolling.
+    window.dispatchEvent(new Event("parachute:seek"));
+    window.scrollTo(0, Math.round(p*distance));
+  };
   const duration = 19500;
   function play(now) {
     autoplayPending = false;
@@ -361,5 +365,8 @@
   });
   const root = document.querySelector("#actions");
   Parachute.mountCommands({root, commands: actions});
-  root.addEventListener("focusin", () => root.scrollIntoView({block:"center"}));
+  root.addEventListener("focusin", () => {
+    window.dispatchEvent(new Event("parachute:seek"));
+    root.scrollIntoView({block:"center"});
+  });
 })();

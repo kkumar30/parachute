@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' https://us-assets.i.posthog.com; connect-src https://us.i.posthog.com https://us-assets.i.posthog.com; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Parachute — Give AI screen agents a shortcut</title>
@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="assets/site.css" />
     <link rel="stylesheet" href="assets/examples.css" />
     <script defer src="parachute.global.js"></script>
+    <script defer src="assets/analytics.js"></script>
     <script defer src="assets/site.js"></script>
   </head>
   <body>
@@ -35,7 +36,7 @@
             <a class="brand" href="#start">
               <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark" /></svg>Parachute
             </a>
-            <a class="pill small" href="https://github.com/kkumar30/parachute">Get Parachute</a>
+            <a class="pill small" href="https://github.com/kkumar30/parachute" data-cta="github_header">Get Parachute</a>
           </header>
           <div class="sky" aria-hidden="true"><div class="storm"></div><div class="clouds"></div></div>
 
@@ -123,7 +124,7 @@
         </div>
       </section>
 
-      <section class="ideas">
+      <section class="ideas" data-section="examples">
         <h2>What could your app do in one command?</h2>
         <div class="idea" data-idea="money">
           <p class="said">“Show me everything I spent over $100.”</p>
@@ -143,10 +144,10 @@
         <p class="aside">These are examples. You choose what goes on your app’s list.</p>
       </section>
 
-      <section class="guide" id="developers" aria-labelledby="guide-title">
+      <section class="guide" id="developers" data-section="developer_guide" aria-labelledby="guide-title">
         <div class="guide-inner">
           <h2 id="guide-title">Add it to your app.</h2>
-          <p>Once you’ve <a href="https://github.com/kkumar30/parachute#install-for-a-bundled-app">installed the SDK</a>, connect a feature your app already has.</p>
+          <p>Once you’ve <a href="https://github.com/kkumar30/parachute#install-for-a-bundled-app" data-cta="install_sdk">installed the SDK</a>, connect a feature your app already has.</p>
           <div class="step">
             <div><h3><span>1</span> Register the action</h3>
               <p>Give the feature a short name. Here, <code>skip(750)</code> asks your editor to preview the clip without pauses of 750 milliseconds or longer.</p>
@@ -186,11 +187,11 @@ actions.registerAction({
               </div>
             </div>
           </div>
-          <p class="starter-links"><a href="https://github.com/kkumar30/parachute/tree/main/examples/quickstart">Browser starter</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/react">React</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/commands">Electron</a></p>
+          <p class="starter-links" data-section="starters"><a href="https://github.com/kkumar30/parachute/tree/main/examples/quickstart" data-cta="browser_starter">Browser starter</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/react" data-cta="react_starter">React</a> · <a href="https://github.com/kkumar30/parachute/tree/main/examples/commands" data-cta="electron_starter">Electron</a></p>
         </div>
       </section>
 
-      <section class="get" id="get">
+      <section class="get" id="get" data-section="get_parachute">
         <svg class="get-chute" viewBox="0 0 360 330" aria-hidden="true">
           <path class="gl" d="M20 170L170 306M73 170L174 306M127 170L178 306M180 170V306M233 170L182 306M287 170L186 306M340 170L190 306" />
           <path class="c1" d="M20 170A160 150 0 0 1 74 58Q62 112 73 170Q46 140 20 170Z" />
@@ -202,7 +203,7 @@ actions.registerAction({
         </svg>
         <h2>Give your app a parachute.</h2>
         <p>Building a website or an Electron app? Pick one task your users ask for. Give your coding assistant the GitHub link and ask it to add that task with Parachute.</p>
-        <a class="pill" href="https://github.com/kkumar30/parachute">Get Parachute on GitHub</a>
+        <a class="pill" href="https://github.com/kkumar30/parachute" data-cta="github_bottom">Get Parachute on GitHub</a>
         <div class="hill" aria-hidden="true"></div>
       </section>
     </main>
